@@ -625,6 +625,7 @@ static std::string readFile(const std::string& path) {
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cout << "MathLang - programming language interpreter\n";
+        std::cout << "https://github.com/mtleont/mtleont.github.io/blob/main/.stupid_projects/mathlang.cpp\n";
         std::cout << "Usage: MathLang.exe <script.math>\n";
         std::cout << "Example: MathLang.exe hello.math\n";
         return 0;
