@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rewind2D documentation</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f8fc;--fg:#17213a;--code:#e9edf7;--link:#2455c3}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1730;--fg:#e8eefc;--code:#1a2747;--link:#9ecbff}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif;display:flex;flex-wrap:wrap}
+nav{flex:1 0 180px;max-width:220px;padding:20px;position:sticky;top:0;align-self:flex-start;max-height:100vh;overflow:auto;box-sizing:border-box}
+nav a{display:block}a{color:var(--link)}
+main{flex:999 1 320px;min-width:0;max-width:780px;padding:20px}
+h2{margin-top:2.2em}
+pre{position:relative;background:var(--code);padding:14px;border-radius:8px;overflow-x:auto;font-size:14px}
+code{font-family:ui-monospace,Consolas,monospace;background:var(--code);border-radius:4px}
+pre button{position:absolute;top:6px;right:6px}
+</style>
+</head>
+<body>
+<nav><strong>Rewind2D 1.0.0</strong></nav>
+<main>
+<h1>Rewind2D</h1>
+<p>A 2D game engine in one JavaScript file, with no dependencies. <a href="rewind2d.js" download>Download rewind2d.js</a></p>
+
+<h2>Start</h2>
+<pre><code>&lt;script src="rewind2d.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const game = R2D.create({ width: 800, height: 450 });
+const hero = game.add({ x: 100, y: 100, shape: "box", physics: true });
+game.onUpdate(() => hero.control("arrows"));
+game.start();
+&lt;/script&gt;</code></pre>
+<p><code>R2D.create</code> options: <code>width, height, canvas, parent, background, gravity</code> (default 1400, use 0 for top-down), <code>bounds</code> (false removes the edge walls), <code>seed, fps, id, pixelArt, touchControls, rewind, bugKey, headless</code>.</p>
+
+<h2>Entities</h2>
+<pre><code>const crate = game.add({ x: 300, y: 100, w: 40, h: 40, physics: true,
+  rotate: true, bounce: 0.2, friction: 0.6, tags: "crate" });
+const ball = game.add({ x: 400, y: 50, r: 12, physics: true });
+const floor = game.add({ x: 400, y: 440, w: 800, h: 20, physics: "static" });
+const coin = game.add({ x: 200, y: 400, r: 8, physics: "static", sensor: true });
+coin.onCollide(other => { if (other === hero) coin.remove(); });</code></pre>
+<p><code>x, y</code> is the center. Physics can be <code>true</code>, <code>"static"</code> or <code>"kinematic"</code>. Use <code>points</code> for a convex polygon. Entities also have <code>impulse(), touching(), has(), use(component), onGround, speed, jump</code>.</p>
+<p><code>control("arrows")</code> or <code>control("wasd")</code> moves with keys or gamepad.</p>
+
+<h2>Sprites and assets</h2>
+<pre><code>game.assets.load({ cat: "cat.png" });
+game.add({ x: 100, y: 100, sprite: "cat", frameW: 32, frameH: 32,
+  anims: { run: { frames: [0, 1, 2], fps: 10 } } }).play("run");
+
+game.assets.pixels("dot", [".#.", "###", ".#."], { "#": "gold" });</code></pre>
+
+<h2>Input</h2>
+<pre><code>game.input.down("left");      // held
+game.input.pressed("jump");   // this step only
+game.input.bind("fire", ["KeyZ"]);
+const p = game.input.pointer; // x, y, down, pressed, released
+const w = game.camera.screenToWorld(p.x, p.y);</code></pre>
+
+<h2>Scenes, camera, timers</h2>
+<pre><code>game.scene("level1", g => { /* add things, g.onUpdate(...) */ });
+game.go("level1");
+game.camera.follow(hero);
+game.camera.shake(8, 0.25);
+game.split(player1, player2);
+game.after(2, () => {});
+game.every(1, () => {});
+game.tween(crate, { x: 500 }, 1, { ease: "quadOut", yoyo: true, repeat: 1 });
+game.particles({ x: 100, y: 100, count: 30, color: "orange" });</code></pre>
+
+<h2>Tilemaps and terrain</h2>
+<pre><code>game.tilemap({ size: 32, x: 0, y: 320,
+  tiles: ["....##....", "##########"],
+  legend: { "#": { color: "#567", solid: true } } });
+
+game.terrain({ cell: 8, surface: x => 350 });
+game.destroy(x, y, 30);   // tiles marked hard: true survive</code></pre>
+
+<h2>UI and saves</h2>
+<pre><code>game.ui.label({ x: 10, y: 10, text: () => "Score " + game.state.score });
+game.ui.button({ x: 660, y: 10, text: "Restart", onClick: () => game.restart() });
+// also: checkbox, slider, bar, panel
+
+game.save.write("slot1", { level: 3 });
+game.save.read("slot1", { level: 1 });</code></pre>
+
+<h2>Time control</h2>
+<pre><code>game.timeKeys();        // hold R rewind, T slow, F freeze
+game.rewind(3);
+game.slow(0.5, 2);      // half speed for 2 seconds
+enemy.freeze(1);
+enemy.slow(0.3);
+enemy.rewind(2);
+enemy.resume();</code></pre>
+<p>History holds 10 seconds or about 32 MB: <code>rewind: { seconds: 20, maxMB: 64 }</code>. Entities, tiles, timers and <code>game.state</code> are restored. Your own variables are not.</p>
+
+<h2>Replays, ghosts and bug capsules</h2>
+<pre><code>game.ghost(hero, { solid: false, runs: 1 });
+game.restart();                     // race the last run
+const data = game.capsule("note");
+game.replay(data);
+game.verify(data);                  // { ok, divergedAt, ... }
+game.exportCapsule("fell through floor");</code></pre>
+<p>For matching replays, use <code>game.random</code> (not <code>Math.random</code>), keep gameplay values in <code>game.state</code>, and change the world only inside the game loop.</p>
+
+<h2>Testing and tuning</h2>
+<pre><code>game.tweak(hero);       // sliders and "Copy code"
+const report = game.playtest({ player: hero, goals: "coin", seconds: 60 });
+game.showReport(report);
+console.log(String(report));</code></pre>
+<p>“Never reached” means the robot did not get there, not that it is impossible.</p>
+
+<h2>Feel and sound</h2>
+<pre><code>hero.feel("heavy");     // heavy, bouncy, snappy, floaty
+game.sound.play("coin"); // jump, coin, hit, land, explode, laser, powerup, blip
+game.sound.music(R2D.composeMusic(7));
+game.sound.stopMusic();
+game.sound.volume = 0.5;</code></pre>
+<p>Browsers play sound only after a key press or click.</p>
+
+<h2>Soft bodies and light</h2>
+<pre><code>const jelly = game.softBody({ x: 400, y: 100, r: 40 });
+jelly.push(0, -500);
+
+game.light({ follow: hero, radius: 300, color: "#fff1c1" });
+game.darkness = 0.6;
+crate.castsShadow = true;</code></pre>
+
+<h2>Accessibility</h2>
+<pre><code>game.access.load();                 // restore saved settings
+game.access.menu();                 // settings panel
+game.access.speed = 0.7;            // 0.25 to 1
+game.access.reducedMotion = true;
+game.access.colorblind = "protanopia"; // deuteranopia, tritanopia, none</code></pre>
+
+<h2>Levels, paths and dialogue</h2>
+<pre><code>const rows = R2D.level.dungeon(48, 30, 5); // also cave, platformer
+game.tilemap({ tiles: rows, size: 16 });
+enemy.moveTo(300, 200);             // top-down games, gravity: 0
+
+game.dialogue({
+  start: { who: "Guide", say: "Hi!", choices: [{ text: "Hello", go: "bye" }] },
+  bye:   { who: "Guide", say: "Good luck." }
+});</code></pre>
+
+<h2>Errors and limits</h2>
+<ul>
+<li><code>R2D is not defined</code>: check the file name, folder and script order.</li>
+<li>Very fast rotating shapes can pass through thin objects.</li>
+<li>Soft bodies do not collide with each other.</li>
+<li>Pathfinding does not plan jumps.</li>
+<li>Colorblind filters may not apply in Safari.</li>
+</ul>
+<p>MIT License.</p>
+</main>
+<script>
+const nav = document.querySelector('nav');
+document.querySelectorAll('h2').forEach((h, i) => {
+  h.id = 's' + i;
+  const a = document.createElement('a'); a.href = '#s' + i; a.textContent = h.textContent; nav.appendChild(a);
+});
+document.querySelectorAll('pre').forEach(pre => {
+  const text = pre.textContent, b = document.createElement('button');
+  b.textContent = 'Copy';
+  b.onclick = () => navigator.clipboard.writeText(text).then(() => b.textContent = 'Copied', () => b.textContent = 'Select to copy');
+  pre.appendChild(b);
+});
+</script>
+</body>
+</html>
