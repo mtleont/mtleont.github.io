@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick2D — Code Playground</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#101116;--panel:#181a22;--line:#2b2e3a;--text:#e8eaf2;--muted:#858ba0;--accent:#9b83ff;--green:#76e2ad}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:14px system-ui,Segoe UI,sans-serif}
+header{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);background:#15161d}
+.brand{font-weight:850;font-size:16px}.brand i{font-style:normal;color:var(--accent)}.meta{color:var(--muted);font-size:12px;margin-left:12px}
+button,select{background:#242631;color:var(--text);border:1px solid #373a49;border-radius:0;padding:8px 11px;font-weight:650;cursor:pointer}button:hover{border-color:var(--accent)}.run{background:#7658db;border-color:#7658db}.stop{color:#ff9aa6}
+main{height:calc(100% - 56px);width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;min-height:0}
+.panel{min-width:0;min-height:0;border:1px solid var(--line);border-radius:0;background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+.panelhead{height:43px;flex:0 0 43px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:12px;font-weight:750}.panelhead small{color:var(--muted);font-weight:450}
+.tools{flex:0 0 auto;display:flex;gap:6px;align-items:center;padding:9px 11px;border-bottom:1px solid var(--line);flex-wrap:wrap}.tools button,.tools select{font-size:11px;padding:6px 8px}
+.editorbox{flex:1;min-height:0;display:flex;background:#111219;overflow:hidden;font:13px/1.65 "Cascadia Code",Consolas,monospace}
+#gutter{flex:0 0 42px;padding:14px 8px;text-align:right;color:#555a6b;white-space:pre;user-select:none;border-right:1px solid #252733;overflow:hidden}
+.codearea{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden}
+#highlight,#code{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:14px;border:0;outline:0;white-space:pre;overflow:auto;font:inherit;line-height:1.65;tab-size:2}
+#highlight{pointer-events:none;color:#d9def5;background:transparent}
+#highlight code{font:inherit}
+#activeLine{position:absolute;left:0;right:0;height:21.45px;background:#ffffff0c;pointer-events:none;z-index:0}
+#code{resize:none;background:transparent;color:transparent;caret-color:#f4f4ff;z-index:2;-webkit-text-fill-color:transparent}
+#code::selection{background:#7160ad66}
+.tok-comment{color:#72798e}.tok-string{color:#a5e3a1}.tok-number{color:#e6b875}.tok-key{color:#c792ea}.tok-fn{color:#82b8ff}.tok-bool{color:#ff9dba}.tok-operator{color:#e5a5d5}
+.tok-match{background:#9b83ff44;outline:1px solid #9b83ffaa;border-radius:1px}
+.foot{flex:0 0 32px;padding:8px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;display:flex;justify-content:space-between}
+.stage{flex:1;min-height:0;padding:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(#1b1d26,#15161d)}
+canvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:3/2;object-fit:contain;background:#101827;border-radius:0;box-shadow:none}
+.out{flex:0 0 115px;min-height:85px;border-top:1px solid var(--line);padding:10px 13px;overflow:auto;font:12px/1.6 Consolas,monospace;color:var(--green);white-space:pre-wrap}
+.outtitle{font:750 11px system-ui;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}
+.assetsBar{flex:0 0 auto;border-top:1px solid var(--line);padding:8px 11px;background:#14161e;display:flex;flex-direction:column;gap:6px;max-height:130px;overflow:auto}
+.assetsHead{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.6px}
+.assetsHead button{font-size:11px;padding:4px 8px}
+.assetList{display:flex;flex-wrap:wrap;gap:6px}
+.assetChip{display:flex;align-items:center;gap:6px;background:#1f222e;border:1px solid #303446;padding:4px 7px;font-size:11px;color:var(--text)}
+.assetChip img{width:20px;height:20px;object-fit:cover;background:#0e1017}
+.assetChip button{padding:1px 5px;font-size:10px;border-color:#44485c;background:#2a2e3e}
+.assetChip .del{color:#ff9aa6}
+@media(max-width:800px){html,body{height:auto;min-height:100%;overflow:auto}main{height:auto;min-height:calc(100vh - 56px);grid-template-columns:1fr;grid-template-rows:minmax(430px,55vh) minmax(430px,55vh)}.panel{min-height:0}header{padding:0 9px}.meta{display:none}.stage{min-height:0}}
+
+.docsPanel{grid-column:1/-1;min-height:0;border:1px solid var(--line);background:var(--panel);overflow:auto}
+.docsHead{position:sticky;top:0;background:#15161d;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800}
+.docsContent{max-width:900px;margin:0 auto;padding:24px 28px 50px;color:var(--text);line-height:1.6}
+.docsContent h1{font-size:28px;margin:0 0 8px}.docsContent h2{font-size:18px;border-bottom:1px solid var(--line);padding-bottom:7px;margin-top:28px}
+.docsContent p{color:#b6bac9}.docsContent pre{background:#111219;border:1px solid var(--line);padding:14px;overflow:auto;color:#d9def5;font:13px/1.6 Consolas,monospace}
+.docsContent code{color:#a5e3a1}.docsContent table{width:100%;border-collapse:collapse}.docsContent td,.docsContent th{border-bottom:1px solid var(--line);padding:9px;text-align:left}.docsContent th{color:var(--muted)}
+.activeTab{background:#7658db;border-color:#7658db}
+[hidden]{display:none!important}
+header{gap:8px}header>div{flex-wrap:wrap;justify-content:flex-end}
+main.docsmode{grid-template-rows:minmax(0,1fr)}
+#search{background:#111219;color:var(--text);border:1px solid #373a49;padding:7px 10px;flex:1;max-width:260px}
+.try{margin:-8px 0 12px;font-size:11px}
+#stats{color:var(--muted);font-weight:450}
+@media(max-width:800px){header{height:auto;min-height:56px;padding:8px}main.docsmode{grid-template-rows:auto}}
+</style></head>
+<body>
+<header><div><span class="brand">Quick2D</span></div><div style="display:flex;gap:7px"><span role="tablist"><button role="tab" id="appTab">EDITOR</button><button role="tab" id="docsTab">DOCS</button></span><button id="pause">Pause</button><button id="reset">Reset</button><button id="stop" class="stop">Stop</button><button id="run" class="run">Run</button></div></header>
+<main id="workspace">
+<section class="panel"><div class="panelhead"><span>Script</span></div>
+<div class="tools"><select id="example"><option value="starter">Starter</option><option value="move">Keyboard movement</option><option value="bounce">Bouncing ball</option><option value="orbit">Orbiting objects</option><option value="particles">Particle burst</option><option value="coins">Coin collector</option></select><button id="load">Load example</button><button id="clear">Clear</button><button id="open">Open</button><button id="save">Save .quick2d</button><button id="export">Export game</button><input type="file" id="file" accept=".quick2d,.js,.txt" hidden><input type="file" id="assetFile" accept="image/*,audio/*" multiple hidden></div>
+<div class="editorbox"><div id="gutter">1</div><div class="codearea"><div id="activeLine" aria-hidden="true"></div><pre id="highlight" aria-hidden="true"><code></code></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea></div></div>
+<div class="assetsBar">
+  <div class="assetsHead"><span>Project Assets (<span id="assetCount">0</span>)</span><button id="uploadAsset">+ Upload image / audio</button></div>
+  <div id="assetList" class="assetList"><span style="color:#6d7388;font-size:11px">No assets uploaded yet.</span></div>
+</div>
+<div class="foot"><span>script.js</span><span id="lines">1 line</span></div></section>
+<section class="panel"><div class="panelhead"><span>Preview <span id="stats"></span></span><span><button id="shot">Screenshot</button> <button id="full">Fullscreen</button></span></div><div class="stage"><canvas id="canvas" width="960" height="640"></canvas></div><div class="out"><div class="outtitle">Console</div><div id="console">Ready. Edit your code and press Run.</div></div></section>
+<section id="docs" class="docsPanel" hidden>
+<div class="docsHead">QUICK2D DOCUMENTATION <input id="search" type="search" placeholder="Search docs" aria-label="Search docs"><button id="backEditor">BACK TO EDITOR</button></div>
+<div class="docsContent">
+<h1>Quick2D</h1><p>A tiny JavaScript-like 2D playground. Write code, press Run, and experiment directly on the canvas.</p>
+<h2>Basic scene</h2><pre>let player = circle(480, 320, 24, "#55ccff");
+let floor = rect(480, 590, 960, 100, "#345");
+let caption = text("Hello!", 480, 80, 32, "#fff");
+
+function update(dt) {
+  player.x += 100 * dt;
+}</pre>
+<p>Objects are created once at the top level. The <code>update(dt)</code> function runs repeatedly while the program is running. <code>dt</code> is elapsed time in seconds, so multiplying speed by dt makes movement frame-rate independent.</p>
+<h2>Assets (Images &amp; Audio)</h2>
+<table><tr><th>Command</th><th>Usage</th></tr>
+<tr><td><code>image(name, x, y, width?, height?, id?)</code></td><td>Draws an uploaded image asset as a game object (supports collisions, rotation, opacity, scale, and <code>withID</code>).</td></tr>
+<tr><td><code>sprite(name, x, y, width?, height?, id?)</code></td><td>Alias for <code>image(...)</code>.</td></tr>
+<tr><td><code>playSound(name, volume?, loop?)</code></td><td>Plays an uploaded audio asset (volume 0–1, optional loop).</td></tr>
+<tr><td><code>stopSound(name?)</code></td><td>Stops a specific sound or all playing sounds if omitted.</td></tr>
+<tr><td><code>pauseSound(name)</code> / <code>resumeSound(name)</code></td><td>Pauses or resumes an uploaded audio asset.</td></tr>
+<tr><td><code>setVolume(name, volume)</code></td><td>Changes the volume of an uploaded audio asset (0–1).</td></tr>
+<tr><td><code>hasAsset(name)</code> / <code>listAssets()</code></td><td>Checks if an asset exists or returns an array of asset names.</td></tr></table>
+<h2>Object creation</h2>
+<table><tr><th>Command</th><th>Usage</th></tr>
+<tr><td><code>circle(x, y, radius, color, id?)</code></td><td>Creates a filled circle with an optional ID.</td></tr>
+<tr><td><code>rect(x, y, width, height, color, id?)</code></td><td>Creates a filled rectangle with an optional ID.</td></tr>
+<tr><td><code>text(value, x, y, size, color, id?)</code></td><td>Creates centered text with an optional ID.</td></tr>
+<tr><td><code>line(x1, y1, x2, y2, color, width, id?)</code></td><td>Creates a line with an optional ID.</td></tr></table>
+<h2>Saving &amp; Exporting</h2>
+<p><b>Save .quick2d</b> saves a single JSON project file containing your <code>script.js</code> and all uploaded image/audio assets. <b>Open</b> loads <code>.quick2d</code> projects or plain <code>.js</code>/<code>.txt</code> scripts. <b>Export game</b> bundles your compiled code and assets into a standalone HTML file with encrypted/obfuscated source so the code isn't directly readable.</p>
+</div></section></main>
+<script>
+const samples={
+starter:`// Declare values and make objects. Run to see it!
+let sky = "#101827";
+let sun = circle(480, 210, 58, "#ffd166");
+let ground = rect(480, 555, 960, 170, "#263e43");
+let title = text("Hello, Quick2D!", 480, 90, 34, "#ffffff");
+
+let ball = circle(260, 440, 24, "#8b7bff");
+let speed = 180;
+
+function update(dt) {
+  ball.x += speed * dt;
+  if (ball.x > 900) ball.x = 60;
+}`,
+move:`// Move the blue player with WASD or arrow keys
+let player = rect(480, 320, 42, 42, "#65d6ff");
+let speed = 260;
+let label = text("Move me with WASD / arrows", 480, 70, 24, "#ffffff");
+
+function update(dt) {
+  if (key("a") || key("arrowleft")) player.x -= speed * dt;
+  if (key("d") || key("arrowright")) player.x += speed * dt;
+  if (key("w") || key("arrowup")) player.y -= speed * dt;
+  if (key("s") || key("arrowdown")) player.y += speed * dt;
+  player.x = clamp(player.x, 20, 940);
+  player.y = clamp(player.y, 20, 620);
+}`,
+bounce:`// A simple physics experiment
+let floor = rect(480, 600, 960, 80, "#263e43");
+let ball = circle(480, 200, 30, "#fb7185");
+let ySpeed = 0;
+let gravity = 800;
+let bounce = -560;
+
+function update(dt) {
+  ySpeed += gravity * dt;
+  ball.y += ySpeed * dt;
+  if (ball.y > 550) {
+    ball.y = 550;
+    ySpeed = bounce;
+  }
+}`,
+orbit:`// Objects orbit a center point
+let star = circle(480, 320, 60, "#ffe08a");
+let planet = circle(480, 320, 26, "#7dd3fc");
+let moon = circle(480, 320, 12, "#c4b5fd");
+let angle = 0;
+
+function update(dt) {
+  angle += 1.2 * dt;
+  planet.x = 480 + Math.cos(angle) * 170;
+  planet.y = 320 + Math.sin(angle) * 100;
+  moon.x = planet.x + Math.cos(angle * 3) * 45;
+  moon.y = planet.y + Math.sin(angle * 3) * 45;
+}`,
+particles:`// Tiny particle experiment
+let particles = [];
+for (let i = 0; i < 100; i++) {
+  particles.push(circle(480, 320, random(3, 10), randomColor()));
+  particles[i].vx = random(-220, 220);
+  particles[i].vy = random(-220, 220);
+}
+function update(dt) {
+  for (let p of particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+}`,
+coins:`let player = circle(480, 320, 22, "#55ccff");
+let coin = circle(200, 200, 14, "#ffd166");
+let score = 0;
+let label = text("Score 0", 90, 40, 28);
+
+function update(dt) {
+  if (key("arrowleft")) player.x -= 300 * dt;
+  if (key("arrowright")) player.x += 300 * dt;
+  if (key("arrowup")) player.y -= 300 * dt;
+  if (key("arrowdown")) player.y += 300 * dt;
+  player.x = clamp(player.x, 22, 938);
+  player.y = clamp(player.y, 22, 618);
+  if (collide(player, coin)) {
+    score++;
+    label.text = "Score " + score;
+    coin.x = random(30, 930);
+    coin.y = random(80, 610);
+    beep(880, 0.08);
+  }
+}`
+};
+
+const canvas=document.getElementById("canvas"),ctx=canvas.getContext("2d"),code=document.getElementById("code"),gutter=document.getElementById("gutter"),out=document.getElementById("console");
+let objects=[],running=false,frame=0,last=0,updateFn=()=>{},background="#101827",keys=new Set(),logs=[];
+let hits=new Set(),releasedKeys=new Set(),mouse={x:0,y:0,down:false},mouseHits=false,audio;
+let frameCount=0,deltaTime=0,elapsedTime=0,waitRemaining=0,activeAnimations=[];
+let projectAssets={}; // { [name]: { name, type: "image"|"audio", mime, dataUrl } }
+let imageCache={};
+let audioInstances={};
+const norm=k=>{k=String(k).toLowerCase();return k==="space"?" ":k};
+function log(s){logs.push(String(s));out.textContent=logs.slice(-30).join("\n")}
+
+class ScriptError extends Error{
+  constructor(message,line=null,kind="RuntimeError"){
+    super(line?`${kind} (line ${line}): ${message}`:`${kind}: ${message}`);
+    this.name=kind;
+    this.line=line;
+  }
+}
+
+function hydrateAssets(){
+  imageCache={};
+  for(const [k,a] of Object.entries(projectAssets)){
+    if(a.type==="image"){
+      const img=new Image();
+      img.src=a.dataUrl;
+      imageCache[k]=img;
+    }
+  }
+}
+
+function hasAsset(name){return Object.prototype.hasOwnProperty.call(projectAssets,String(name))}
+function listAssets(){return Object.keys(projectAssets)}
+function getAsset(name){return projectAssets[String(name)]||null}
+
+function playSound(name,volume=1,loop=false){
+  const keyName=String(name);
+  const a=projectAssets[keyName];
+  if(!a||a.type!=="audio"){log("Sound asset not found: "+keyName);return null}
+  let el=audioInstances[keyName];
+  if(!el){el=new Audio(a.dataUrl);audioInstances[keyName]=el}
+  el.volume=clamp(Number(volume)||1,0,1);
+  el.loop=!!loop;
+  el.currentTime=0;
+  el.play().catch(()=>{});
+  return el;
+}
+function stopSound(name){
+  if(name===undefined||name===null){
+    for(const el of Object.values(audioInstances)){el.pause();el.currentTime=0}
+    return;
+  }
+  const el=audioInstances[String(name)];
+  if(el){el.pause();el.currentTime=0}
+}
+function pauseSound(name){const el=audioInstances[String(name)];if(el)el.pause()}
+function resumeSound(name){const el=audioInstances[String(name)];if(el)el.play().catch(()=>{})}
+function setVolume(name,volume){const el=audioInstances[String(name)];if(el)el.volume=clamp(Number(volume)||0,0,1)}
+
+function isSceneObject(o){
+  return !!o && typeof o==="object" && !o.__isGroup && typeof o.type==="string" && "x" in o && "y" in o;
+}
+
+function attachObjectMethods(o){
+  Object.defineProperty(o,"width",{
+    get(){return o.type==="circle"?o.r*2:o.w},
+    set(v){const n=Number(v);if(Number.isNaN(n))throw new Error("Invalid width value");if(o.type==="circle"){o.r=n/2;o.w=n;o.h=n}else{o.w=n}}
+  });
+  Object.defineProperty(o,"height",{
+    get(){return o.type==="circle"?o.r*2:o.h},
+    set(v){const n=Number(v);if(Number.isNaN(n))throw new Error("Invalid height value");if(o.type==="circle"){o.r=n/2;o.w=n;o.h=n}else{o.h=n}}
+  });
+  Object.defineProperty(o,"r",{
+    get(){return o._r},
+    set(v){const n=Number(v);if(Number.isNaN(n))throw new Error("Invalid radius value");o._r=n;if(o.type==="circle"){o.w=n*2;o.h=n*2}}
+  });
+  o.move=function(dx=0,dy=0){
+    o.x=Number(o.x)+(Number(dx)||0);
+    o.y=Number(o.y)+(Number(dy)||0);
+    if(o.type==="line"){o.x2=(Number(o.x2)||0)+(Number(dx)||0);o.y2=(Number(o.y2)||0)+(Number(dy)||0)}
+    return o;
+  };
+  o.remove=function(){remove(o);return o};
+  o.clone=function(){
+    const copy=make(o.type,o.x,o.y,o.w,o.h,o.color,o.id);
+    copy._r=o._r;copy.w=o.w;copy.h=o.h;copy.text=o.text;copy.size=o.size;
+    copy.x2=o.x2;copy.y2=o.y2;copy.lineWidth=o.lineWidth;copy.vx=o.vx;copy.vy=o.vy;
+    copy.rotation=o.rotation;copy.opacity=o.opacity;copy.visible=o.visible;
+    copy.scaleX=o.scaleX;copy.scaleY=o.scaleY;copy.asset=o.asset;
+    return copy;
+  };
+  return o;
+}
+
+function make(type,x,y,w,h,color,id=null){
+  const validId=(id===undefined||id===null)?null:(typeof id==="string"||typeof id==="number"?id:String(id));
+  let o={
+    type,x:Number(x)||0,y:Number(y)||0,w:Number(w)||0,h:Number(h)||0,_r:Number(w)||0,
+    color:String(color||"#fff"),text:"",size:Number(h)||24,vx:0,vy:0,
+    rotation:0,opacity:1,visible:true,scaleX:1,scaleY:1,id:validId,asset:null
+  };
+  attachObjectMethods(o);
+  objects.push(o);
+  return o;
+}
+function circle(x,y,r,color,id=null){let o=make("circle",x,y,r*2,r*2,color,id);o.r=r;return o}
+function rect(x,y,w,h,color,id=null){return make("rect",x,y,w,h,color,id)}
+function text(str,x,y,size=24,color="#fff",id=null){let o=make("text",x,y,size,0,color,id);o.text=String(str);o.size=size;return o}
+function line(x1,y1,x2,y2,color="#fff",width=2,id=null){let o=make("line",x1,y1,x2,y2,color,id);o.x2=x2;o.y2=y2;o.lineWidth=width;return o}
+function image(name,x,y,w,h,id=null){
+  const keyName=String(name);
+  const img=imageCache[keyName];
+  const dw=w!==undefined&&w!==null?Number(w):(img&&img.naturalWidth?img.naturalWidth:64);
+  const dh=h!==undefined&&h!==null?Number(h):(img&&img.naturalHeight?img.naturalHeight:64);
+  const o=make("image",x,y,dw,dh,"#fff",id);
+  o.asset=keyName;
+  return o;
+}
+function sprite(name,x,y,w,h,id=null){return image(name,x,y,w,h,id)}
+
+function matchingById(id){return objects.filter(o=>objects.includes(o)&&o.id===id)}
+function findID(id){const l=matchingById(id);return l.length?l[0]:null}
+function countID(id){return matchingById(id).length}
+function moveID(id,dx=0,dy=0){for(const o of matchingById(id))o.move(dx,dy)}
+function removeID(id){for(const o of matchingById(id))remove(o)}
+function showID(id){for(const o of matchingById(id))o.visible=true}
+function hideID(id){for(const o of matchingById(id))o.visible=false}
+function rotateID(id,angle){const a=Number(angle)||0;for(const o of matchingById(id))o.rotation=(Number(o.rotation)||0)+a}
+function colorID(id,col){for(const o of matchingById(id))o.color=String(col)}
+
+function withID(id){
+  const groupProps=new Set(["x","y","w","h","width","height","r","color","rotation","opacity","visible","scaleX","scaleY","text","size","id","asset"]);
+  const group={
+    __isGroup:true,__groupId:id,
+    get all(){return matchingById(id)},
+    get count(){return matchingById(id).length},
+    move(dx=0,dy=0){for(const o of matchingById(id))o.move(dx,dy);return this},
+    rotate(angle=0){const a=Number(angle)||0;for(const o of matchingById(id))o.rotation=(Number(o.rotation)||0)+a;return this},
+    set(props){if(!props||typeof props!=="object")throw new Error("withID(id).set() expects an object");for(const o of matchingById(id)){for(const [k,v] of Object.entries(props))o[k]=v}return this},
+    each(fn){if(typeof fn!=="function")throw new Error("withID(id).each() expects a function");for(const o of matchingById(id))fn(o);return this},
+    remove(){for(const o of matchingById(id))remove(o);return this}
+  };
+  return new Proxy(group,{
+    get(target,prop,receiver){if(prop in target)return Reflect.get(target,prop,receiver);if(typeof prop==="string"&&/^\d+$/.test(prop))return matchingById(id)[Number(prop)];return undefined},
+    set(target,prop,value,receiver){if(typeof prop==="string"&&groupProps.has(prop)){for(const o of matchingById(id))o[prop]=value;return true}return Reflect.set(target,prop,value,receiver)}
+  });
+}
+
+function random(a=0,b=1){return a+Math.random()*(b-a)}
+function randomColor(){return `hsl(${Math.floor(random(360))} 75% 65%)`}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function abs(v){return Math.abs(v)}
+function sqrt(v){return Math.sqrt(v)}
+function sin(v){return Math.sin(v)}
+function cos(v){return Math.cos(v)}
+function tan(v){return Math.tan(v)}
+function floor(v){return Math.floor(v)}
+function ceil(v){return Math.ceil(v)}
+function round(v){return Math.round(v)}
+function min(a,b){return Math.min(a,b)}
+function max(a,b){return Math.max(a,b)}
+function lerp(a,b,t){return a+(b-a)*t}
+
+function key(k){return keys.has(norm(k))}
+function keyDown(k){return keys.has(norm(k))}
+function pressed(k){return hits.has(norm(k))}
+function keyPressed(k){return hits.has(norm(k))}
+function keyReleased(k){return releasedKeys.has(norm(k))}
+function mouseX(){return mouse.x}
+function mouseY(){return mouse.y}
+function mouseDown(){return !!mouse.down}
+function mousePressed(){return !!mouseHits}
+
+function resolveTargets(target){
+  if(Array.isArray(target))return target.filter(isSceneObject);
+  if(target&&typeof target==="object"&&target.__isGroup&&target.all!==undefined)return target.all.filter(isSceneObject);
+  if(isSceneObject(target))return objects.includes(target)?[target]:[];
+  if(typeof target==="string"||typeof target==="number")return matchingById(target);
+  throw new Error("Invalid collision target");
+}
+function box(o){
+  const sx=Math.abs(o.scaleX??1),sy=Math.abs(o.scaleY??1);
+  return{w:(o.type==="circle"?(o._r??o.r)*2:o.w)*sx,h:(o.type==="circle"?(o._r??o.r)*2:o.h)*sy};
+}
+function distance(a,b,c,d){
+  if(typeof a==="number"&&typeof b==="number"&&typeof c==="number"&&typeof d==="number")return Math.hypot(a-c,b-d);
+  return Math.hypot(a.x-b.x,a.y-b.y);
+}
+function shapesOverlap(a,b){
+  if(!isSceneObject(a)||!isSceneObject(b)||a===b)return false;
+  if(!objects.includes(a)||!objects.includes(b))return false;
+  if(a.type==="circle"&&b.type==="circle"){
+    const ra=(a._r??a.r)*Math.abs(a.scaleX??1),rb=(b._r??b.r)*Math.abs(b.scaleX??1);
+    return Math.hypot(a.x-b.x,a.y-b.y)<ra+rb;
+  }
+  let c=a.type==="circle"?a:b.type==="circle"?b:null,p=box(a),q=box(b);
+  if(c){
+    let r=c===a?b:a,d=box(r),cr=(c._r??c.r)*Math.abs(c.scaleX??1);
+    let cx=clamp(c.x,r.x-d.w/2,r.x+d.w/2),cy=clamp(c.y,r.y-d.h/2,r.y+d.h/2);
+    return Math.hypot(c.x-cx,c.y-cy)<cr;
+  }
+  return Math.abs(a.x-b.x)*2<p.w+q.w&&Math.abs(a.y-b.y)*2<p.h+q.h;
+}
+function collidingObjects(a,b){
+  const listA=resolveTargets(a),listB=resolveTargets(b);
+  if(!listA.length||!listB.length)return [];
+  const hitsOut=[],seen=new Set(),aIsSingle=isSceneObject(a),bIsSingle=isSceneObject(b);
+  for(const oa of listA){
+    for(const ob of listB){
+      if(oa===ob)continue;
+      if(shapesOverlap(oa,ob)){
+        if(aIsSingle&&!bIsSingle){if(!seen.has(ob)){seen.add(ob);hitsOut.push(ob)}}
+        else if(bIsSingle&&!aIsSingle){if(!seen.has(oa)){seen.add(oa);hitsOut.push(oa)}}
+        else{if(!seen.has(oa)){seen.add(oa);hitsOut.push(oa)}if(!seen.has(ob)){seen.add(ob);hitsOut.push(ob)}}
+      }
+    }
+  }
+  return hitsOut;
+}
+function collide(a,b){return collidingObjects(a,b).length>0}
+function collides(a,b){return collide(a,b)}
+function collidesID(idA,idB){return collide(idA,idB)}
+
+function easeLinear(t){return clamp(t,0,1)}
+function easeIn(t){const x=clamp(t,0,1);return x*x}
+function easeOut(t){const x=clamp(t,0,1);return 1-(1-x)*(1-x)}
+function easeInOut(t){const x=clamp(t,0,1);return x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2}
+function cancelAnimation(animOrObj){activeAnimations=activeAnimations.filter(an=>an!==animOrObj&&an.target!==animOrObj&&an.id!==animOrObj)}
+function animate(target,props={},duration=1000,optionsOrEasing=null,maybeCallback=null){
+  const targets=resolveTargets(target);
+  if(!targets.length)throw new Error("animate() target has no valid objects");
+  let easingFn=easeLinear,delay=0,loop=false,onComplete=null;
+  if(typeof optionsOrEasing==="function")easingFn=optionsOrEasing;
+  else if(optionsOrEasing&&typeof optionsOrEasing==="object"){
+    if(typeof optionsOrEasing.easing==="function")easingFn=optionsOrEasing.easing;
+    if(typeof optionsOrEasing.delay==="number")delay=optionsOrEasing.delay;
+    if(typeof optionsOrEasing.loop==="boolean")loop=optionsOrEasing.loop;
+    if(typeof optionsOrEasing.onComplete==="function")onComplete=optionsOrEasing.onComplete;
+    if(typeof optionsOrEasing.complete==="function")onComplete=optionsOrEasing.complete;
+  }
+  if(typeof maybeCallback==="function")onComplete=maybeCallback;
+  const dur=Math.max(1,Number(duration)||1000),del=Math.max(0,Number(delay)||0),created=[];
+  for(const obj of targets){
+    const startValues={},endValues={};
+    for(const [k,val] of Object.entries(props||{})){if(typeof val==="number"){startValues[k]=Number(obj[k]??0);endValues[k]=val}}
+    const anim={id:"anim_"+Math.random().toString(36).slice(2,8),target:obj,startValues,endValues,duration:dur,delay:del,elapsed:0,easing:easingFn,loop,onComplete,cancel(){cancelAnimation(anim)}};
+    activeAnimations.push(anim);created.push(anim);
+  }
+  return created.length===1?created[0]:created;
+}
+function stepAnimations(dtSec){
+  if(!activeAnimations.length)return;
+  const dtMs=dtSec*1000,keep=[];
+  for(const an of activeAnimations){
+    if(!objects.includes(an.target))continue;
+    an.elapsed+=dtMs;
+    if(an.elapsed<an.delay){keep.push(an);continue}
+    const rawT=(an.elapsed-an.delay)/an.duration,eased=an.easing(clamp(rawT,0,1));
+    for(const prop of Object.keys(an.endValues)){const s=an.startValues[prop],e=an.endValues[prop];an.target[prop]=s+(e-s)*eased}
+    if(rawT>=1){if(an.loop){an.elapsed=an.delay;keep.push(an)}else if(typeof an.onComplete==="function")an.onComplete(an.target)}
+    else keep.push(an);
+  }
+  activeAnimations=keep;
+}
+function wait(ms){waitRemaining+=Math.max(0,Number(ms)||0)/1000}
+function restart(){run()}
+function remove(o){if(o&&o.__isGroup){for(const item of o.all)remove(item);return}let i=objects.indexOf(o);if(i>=0)objects.splice(i,1)}
+function beep(f=440,d=.1){audio=audio||new AudioContext();let o=audio.createOscillator(),g=audio.createGain();g.gain.value=.08;o.frequency.value=f;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}
+
+function makeApi(){
+  return{
+    circle,rect,text,line,image,sprite,withID,
+    playSound,stopSound,pauseSound,resumeSound,setVolume,hasAsset,listAssets,getAsset,
+    findID,countID,moveID,removeID,showID,hideID,rotateID,colorID,
+    random,randomColor,clamp,abs,sqrt,sin,cos,tan,floor,ceil,round,min,max,lerp,
+    key,keyDown,pressed,keyPressed,keyReleased,mouseX,mouseY,mouseDown,mousePressed,
+    collide,collides,collidesID,collidingObjects,distance,
+    animate,cancelAnimation,easeLinear,easeIn,easeOut,easeInOut,
+    wait,stop,restart,
+    get frameCount(){return frameCount},
+    get deltaTime(){return deltaTime},
+    get fps(){return deltaTime>0?Math.round(1/deltaTime):0},
+    get timeElapsed(){return elapsedTime},
+    remove,beep,mouse,Math,print:log,console:{log},
+    setBackground:c=>background=c,background:"#101827"
+  };
+}
+
+function tokenizeScript(src){
+  const tokens=[];let i=0,line=1,len=src.length;
+  const keywords=new Set(["let","const","var","function","return","if","else","for","of","while","break","continue","true","false","null","new"]);
+  const multiOps=["===","!==","==","!=","<=",">=","&&","||","++","--","+=","-=","*=","/="];
+  const singleOps=new Set(["+","-","*","/","%","=","<",">","!","&","|"]);
+  while(i<len){
+    const ch=src[i];
+    if(ch==="\r"){if(src[i+1]==="\n")i++;line++;i++;continue}
+    if(ch==="\n"){line++;i++;continue}
+    if(ch===" "||ch==="\t"||ch==="\f"){i++;continue}
+    if(ch==="/"&&src[i+1]==="/"){while(i<len&&src[i]!=="\n")i++;continue}
+    if(ch==="/"&&src[i+1]==="*"){i+=2;while(i<len&&!(src[i]==="*"&&src[i+1]==="/")){if(src[i]==="\n")line++;i++}i+=2;continue}
+    if(ch==='"'||ch==="'"||ch==="`"){
+      const quote=ch;let str="";i++;
+      while(i<len&&src[i]!==quote){
+        if(src[i]==="\\"){i++;if(i>=len)throw new ScriptError("Unterminated string escape",line,"SyntaxError");const esc=src[i];str+=esc==="n"?"\n":esc==="t"?"\t":esc==="r"?"\r":esc;i++}
+        else{if(src[i]==="\n")line++;str+=src[i];i++}
+      }
+      if(i>=len)throw new ScriptError("Unterminated string literal",line,"SyntaxError");
+      i++;tokens.push({type:"string",value:str,line});continue;
+    }
+    if(/[0-9]/.test(ch)||(ch==="."&&/[0-9]/.test(src[i+1]||""))){
+      let num="";while(i<len&&/[0-9.]/.test(src[i])){if(src[i]==="."&&num.includes("."))break;num+=src[i];i++}
+      tokens.push({type:"number",value:Number(num),line});continue;
+    }
+    if(/[A-Za-z_$]/.test(ch)){
+      let id="";while(i<len&&/[A-Za-z0-9_$]/.test(src[i])){id+=src[i];i++}
+      if(id==="true")tokens.push({type:"boolean",value:true,line});
+      else if(id==="false")tokens.push({type:"boolean",value:false,line});
+      else if(id==="null")tokens.push({type:"null",value:null,line});
+      else if(keywords.has(id))tokens.push({type:"keyword",value:id,line});
+      else tokens.push({type:"ident",value:id,line});continue;
+    }
+    const two=src.slice(i,i+3);if(multiOps.includes(two)){tokens.push({type:"op",value:two,line});i+=3;continue}
+    const one=src.slice(i,i+2);if(multiOps.includes(one)){tokens.push({type:"op",value:one,line});i+=2;continue}
+    if(singleOps.has(ch)){tokens.push({type:"op",value:ch,line});i++;continue}
+    const punct={"(":"lparen",")":"rparen","{":"lbrace","}":"rbrace","[":"lbracket","]":"rbracket",";":"semi",",":"comma",":":"colon",".":"dot"};
+    if(ch==="="&&src[i+1]===">"){tokens.push({type:"arrow",value:"=>",line});i+=2;continue}
+    if(punct[ch]){tokens.push({type:punct[ch],value:ch,line});i++;continue}
+    throw new ScriptError(`Unexpected character '${ch}'`,line,"SyntaxError");
+  }
+  tokens.push({type:"eof",value:null,line});return tokens;
+}
+
+function parseScript(src){
+  const tokens=tokenizeScript(src);let pos=0;
+  const cur=()=>tokens[pos],peek=(off=1)=>tokens[pos+off]||tokens[tokens.length-1];
+  const eat=(type,val)=>{const t=cur();if(type&&t.type!==type)throw new ScriptError(`Expected ${type} but got '${t.value}'`,t.line,"SyntaxError");if(val!==undefined&&t.value!==val)throw new ScriptError(`Expected '${val}' but got '${t.value}'`,t.line,"SyntaxError");pos++;return t};
+  const match=(type,val)=>{const t=cur();if(type&&t.type!==type)return false;if(val!==undefined&&t.value!==val)return false;pos++;return true};
+  const skipSemi=()=>{while(cur().type==="semi")pos++};
+  function parseProgram(){const body=[];skipSemi();while(cur().type!=="eof"){body.push(parseStatement());skipSemi()}return{type:"Program",body,line:1}}
+  function parseStatement(){
+    const t=cur();
+    if(t.type==="keyword"){
+      if(t.value==="let"||t.value==="const"||t.value==="var")return parseVarDecl();
+      if(t.value==="function")return parseFuncDecl();
+      if(t.value==="if")return parseIf();
+      if(t.value==="for")return parseFor();
+      if(t.value==="while")return parseWhile();
+      if(t.value==="return")return parseReturn();
+      if(t.value==="break"){pos++;match("semi");return{type:"Break",line:t.line}}
+      if(t.value==="continue"){pos++;match("semi");return{type:"Continue",line:t.line}}
+    }
+    if(t.type==="lbrace")return parseBlock();
+    const expr=parseExpression();match("semi");return{type:"ExprStmt",expr,line:t.line};
+  }
+  function parseBlock(){const line=cur().line;eat("lbrace");const body=[];skipSemi();while(cur().type!=="rbrace"&&cur().type!=="eof"){body.push(parseStatement());skipSemi()}eat("rbrace");return{type:"Block",body,line}}
+  function parseVarDecl(){const line=cur().line,kind=eat("keyword").value,name=eat("ident").value;let init=null;if(cur().type==="op"&&cur().value==="="){eat("op","=");init=parseExpression()}match("semi");return{type:"VarDecl",kind,name,init,line}}
+  function parseFuncDecl(){const line=cur().line;eat("keyword","function");const name=eat("ident").value;eat("lparen");const params=[];while(cur().type!=="rparen"&&cur().type!=="eof"){params.push(eat("ident").value);if(!match("comma"))break}eat("rparen");return{type:"FuncDecl",name,params,body:parseBlock(),line}}
+  function parseIf(){const line=cur().line;eat("keyword","if");eat("lparen");const test=parseExpression();eat("rparen");const consequent=parseStatement();let alternate=null;if(cur().type==="keyword"&&cur().value==="else"){eat("keyword","else");alternate=parseStatement()}return{type:"If",test,consequent,alternate,line}}
+  function parseFor(){
+    const line=cur().line;eat("keyword","for");eat("lparen");
+    if(cur().type==="keyword"&&(cur().value==="let"||cur().value==="const"||cur().value==="var")){
+      const kind=eat("keyword").value,name=eat("ident").value;
+      if(cur().type==="keyword"&&cur().value==="of"){eat("keyword","of");const iterable=parseExpression();eat("rparen");return{type:"ForOf",kind,name,iterable,body:parseStatement(),line}}
+      let initExpr=null;if(cur().type==="op"&&cur().value==="="){eat("op","=");initExpr=parseExpression()}eat("semi");
+      const test=cur().type!=="semi"?parseExpression():null;eat("semi");
+      const update=cur().type!=="rparen"?parseExpression():null;eat("rparen");
+      return{type:"For",init:{type:"VarDecl",kind,name,init:initExpr,line},test,update,body:parseStatement(),line};
+    }
+    const init=cur().type!=="semi"?parseExpression():null;eat("semi");
+    const test=cur().type!=="semi"?parseExpression():null;eat("semi");
+    const update=cur().type!=="rparen"?parseExpression():null;eat("rparen");
+    return{type:"For",init,test,update,body:parseStatement(),line};
+  }
+  function parseWhile(){const line=cur().line;eat("keyword","while");eat("lparen");const test=parseExpression();eat("rparen");return{type:"While",test,body:parseStatement(),line}}
+  function parseReturn(){const line=cur().line;eat("keyword","return");let arg=null;if(cur().type!=="semi"&&cur().type!=="rbrace"&&cur().type!=="eof")arg=parseExpression();match("semi");return{type:"Return",arg,line}}
+  function parseExpression(){return parseAssignment()}
+  function parseAssignment(){const expr=parseOr(),t=cur();if(t.type==="op"&&["=","+=","-=","*=","/="].includes(t.value)){const op=eat("op").value,right=parseAssignment();if(expr.type!=="Ident"&&expr.type!=="Member"&&expr.type!=="Index")throw new ScriptError("Invalid assignment target",t.line,"SyntaxError");return{type:"Assign",op,target:expr,value:right,line:t.line}}return expr}
+  function parseOr(){let l=parseAnd();while(cur().type==="op"&&cur().value==="||"){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseAnd(),line:l.line}}return l}
+  function parseAnd(){let l=parseEquality();while(cur().type==="op"&&cur().value==="&&"){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseEquality(),line:l.line}}return l}
+  function parseEquality(){let l=parseRelational();while(cur().type==="op"&&["==","!=","===","!=="].includes(cur().value)){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseRelational(),line:l.line}}return l}
+  function parseRelational(){let l=parseAdditive();while(cur().type==="op"&&["<",">","<=",">="].includes(cur().value)){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseAdditive(),line:l.line}}return l}
+  function parseAdditive(){let l=parseMultiplicative();while(cur().type==="op"&&["+","-"].includes(cur().value)){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseMultiplicative(),line:l.line}}return l}
+  function parseMultiplicative(){let l=parseUnary();while(cur().type==="op"&&["*","/","%"].includes(cur().value)){const op=eat("op").value;l={type:"Binary",op,left:l,right:parseUnary(),line:l.line}}return l}
+  function parseUnary(){const t=cur();if(t.type==="op"&&["!","-","+","++","--"].includes(t.value)){const op=eat("op").value;return{type:"Unary",op,arg:parseUnary(),line:t.line}}return parsePostfix()}
+  function parsePostfix(){let expr=parseCallMember();while(cur().type==="op"&&(cur().value==="++"||cur().value==="--")){const op=eat("op").value;expr={type:"Update",op,target:expr,line:expr.line}}return expr}
+  function parseCallMember(){
+    let expr=parsePrimary();
+    while(true){
+      if(cur().type==="lparen"){const line=cur().line;eat("lparen");const args=[];while(cur().type!=="rparen"&&cur().type!=="eof"){args.push(parseExpression());if(!match("comma"))break}eat("rparen");expr={type:"Call",callee:expr,args,line}}
+      else if(cur().type==="dot"){const line=cur().line;eat("dot");expr={type:"Member",obj:expr,prop:eat("ident").value,line}}
+      else if(cur().type==="lbracket"){const line=cur().line;eat("lbracket");const index=parseExpression();eat("rbracket");expr={type:"Index",obj:expr,index,line}}
+      else break;
+    }
+    return expr;
+  }
+  function parsePrimary(){
+    const t=cur();
+    if(t.type==="number"||t.type==="string"||t.type==="boolean"||t.type==="null"){pos++;return{type:"Literal",value:t.value,line:t.line}}
+    if(t.type==="ident"){
+      const saved=pos,idToken=eat("ident");
+      if(cur().type==="arrow"){eat("arrow");const body=cur().type==="lbrace"?parseBlock():parseExpression();return{type:"ArrowFn",params:[idToken.value],body,line:idToken.line}}
+      pos=saved;pos++;return{type:"Ident",name:idToken.value,line:idToken.line};
+    }
+    if(t.type==="lbracket"){pos++;const items=[];while(cur().type!=="rbracket"&&cur().type!=="eof"){items.push(parseExpression());if(!match("comma"))break}eat("rbracket");return{type:"ArrayLiteral",items,line:t.line}}
+    if(t.type==="lbrace"){
+      pos++;const props=[];
+      while(cur().type!=="rbrace"&&cur().type!=="eof"){
+        const kToken=cur();let keyName;
+        if(kToken.type==="ident"||kToken.type==="string"||kToken.type==="number")keyName=String(eat().value);
+        else throw new ScriptError("Expected property name in object literal",kToken.line,"SyntaxError");
+        eat("colon");props.push({key:keyName,value:parseExpression()});if(!match("comma"))break;
+      }
+      eat("rbrace");return{type:"ObjectLiteral",props,line:t.line};
+    }
+    if(t.type==="lparen"){
+      const saved=pos;eat("lparen");const params=[];let isParamList=true;
+      if(cur().type==="rparen"){eat("rparen");if(cur().type==="arrow"){eat("arrow");const body=cur().type==="lbrace"?parseBlock():parseExpression();return{type:"ArrowFn",params:[],body,line:t.line}}throw new ScriptError("Unexpected '()'",t.line,"SyntaxError")}
+      while(cur().type!=="rparen"&&cur().type!=="eof"){if(cur().type!=="ident"){isParamList=false;break}params.push(eat("ident").value);if(!match("comma"))break}
+      if(isParamList&&cur().type==="rparen"&&peek().type==="arrow"){eat("rparen");eat("arrow");const body=cur().type==="lbrace"?parseBlock():parseExpression();return{type:"ArrowFn",params,body,line:t.line}}
+      pos=saved;eat("lparen");const inner=parseExpression();eat("rparen");return inner;
+    }
+    if(t.type==="keyword"&&t.value==="function"){
+      eat("keyword","function");const name=cur().type==="ident"?eat("ident").value:null;eat("lparen");const params=[];
+      while(cur().type!=="rparen"&&cur().type!=="eof"){params.push(eat("ident").value);if(!match("comma"))break}
+      eat("rparen");return{type:"FuncExpr",name,params,body:parseBlock(),line:t.line};
+    }
+    throw new ScriptError(`Unexpected token '${t.value}'`,t.line,"SyntaxError");
+  }
+  return parseProgram();
+}
+
+const BREAK_SIGNAL={__break:true},CONTINUE_SIGNAL={__continue:true};
+function executeAst(ast,api){
+  const globalScope={vars:Object.create(null),consts:new Set()};
+  for(const [k,v] of Object.entries(api)){globalScope.vars[k]=v;if(k==="Math"||k==="console")globalScope.consts.add(k)}
+  const makeEnv=parent=>({vars:Object.create(null),consts:new Set(),parent});
+  const resolveScope=(env,name)=>{let c=env;while(c){if(Object.prototype.hasOwnProperty.call(c.vars,name))return c;c=c.parent}return null};
+  const getVar=(env,name,line)=>{const s=resolveScope(env,name);if(!s)throw new ScriptError(`Undefined variable '${name}'`,line,"ReferenceError");return s.vars[name]};
+  const setVar=(env,name,val,line)=>{const s=resolveScope(env,name);if(!s)throw new ScriptError(`Undefined variable '${name}'`,line,"ReferenceError");if(s.consts.has(name))throw new ScriptError(`Cannot reassign constant '${name}'`,line,"TypeError");return s.vars[name]=val};
+  const declareVar=(env,kind,name,val)=>{if(kind==="const")env.consts.add(name);return env.vars[name]=val};
+  function makeCallable(params,body,closureEnv){
+    const fn=function(...args){
+      const fnEnv=makeEnv(closureEnv);
+      for(let i=0;i<params.length;i++)declareVar(fnEnv,"let",params[i],args[i]);
+      try{execStmt(body,fnEnv)}catch(sig){if(sig&&sig.__return)return sig.value;throw sig}
+    };fn.__isScriptFn=true;return fn;
+  }
+  function readTarget(node,env){
+    if(node.type==="Ident")return getVar(env,node.name,node.line);
+    if(node.type==="Member"){const o=evalExpr(node.obj,env);if(o==null)throw new ScriptError(`Cannot read property '${node.prop}' of ${o}`,node.line,"TypeError");return o[node.prop]}
+    if(node.type==="Index"){const o=evalExpr(node.obj,env),i=evalExpr(node.index,env);if(o==null)throw new ScriptError(`Cannot index ${o}`,node.line,"TypeError");return o[i]}
+    throw new ScriptError("Invalid reference target",node.line,"TypeError");
+  }
+  function writeTarget(node,val,env){
+    if(node.type==="Ident")return setVar(env,node.name,val,node.line);
+    if(node.type==="Member"){const o=evalExpr(node.obj,env);if(o==null)throw new ScriptError(`Cannot set property '${node.prop}' of ${o}`,node.line,"TypeError");return o[node.prop]=val}
+    if(node.type==="Index"){const o=evalExpr(node.obj,env),i=evalExpr(node.index,env);if(o==null)throw new ScriptError(`Cannot index ${o}`,node.line,"TypeError");return o[i]=val}
+    throw new ScriptError("Invalid assignment target",node.line,"TypeError");
+  }
+  function evalExpr(node,env){
+    if(!node)return undefined;
+    try{
+      switch(node.type){
+        case "Literal":return node.value;
+        case "Ident":return getVar(env,node.name,node.line);
+        case "ArrayLiteral":return node.items.map(it=>evalExpr(it,env));
+        case "ObjectLiteral":{const o={};for(const p of node.props)o[p.key]=evalExpr(p.value,env);return o}
+        case "FuncExpr":return makeCallable(node.params,node.body,env);
+        case "ArrowFn":return makeCallable(node.params,node.body.type==="Block"?node.body:{type:"Block",body:[{type:"Return",arg:node.body,line:node.line}],line:node.line},env);
+        case "Member":{
+          const o=evalExpr(node.obj,env);if(o==null)throw new ScriptError(`Cannot read property '${node.prop}' of ${o}`,node.line,"TypeError");
+          if(Array.isArray(o)&&node.prop==="remove")return item=>{const idx=o.indexOf(item);if(idx>=0)return o.splice(idx,1)[0]};
+          const v=o[node.prop];return typeof v==="function"&&!v.__isScriptFn?v.bind(o):v;
+        }
+        case "Index":{const o=evalExpr(node.obj,env),i=evalExpr(node.index,env);if(o==null)throw new ScriptError(`Cannot access index of ${o}`,node.line,"TypeError");return o[i]}
+        case "Unary":{
+          if(node.op==="!")return !evalExpr(node.arg,env);
+          if(node.op==="-")return -Number(evalExpr(node.arg,env));
+          if(node.op==="+")return +Number(evalExpr(node.arg,env));
+          if(node.op==="++")return writeTarget(node.arg,Number(readTarget(node.arg,env))+1,env);
+          if(node.op==="--")return writeTarget(node.arg,Number(readTarget(node.arg,env))-1,env);
+        }
+        case "Update":{const v=Number(readTarget(node.target,env));writeTarget(node.target,node.op==="++"?v+1:v-1,env);return v}
+        case "Assign":{
+          const rhs=evalExpr(node.value,env);if(node.op==="=")return writeTarget(node.target,rhs,env);
+          const lhs=readTarget(node.target,env);
+          let out=node.op==="+="?(typeof lhs==="string"||typeof rhs==="string"?lhs+rhs:Number(lhs)+Number(rhs)):node.op==="-="?Number(lhs)-Number(rhs):node.op==="*="?Number(lhs)*Number(rhs):Number(lhs)/Number(rhs);
+          if(node.op==="/="&&Number(rhs)===0)throw new ScriptError("Division by zero",node.line,"RuntimeError");
+          return writeTarget(node.target,out,env);
+        }
+        case "Binary":{
+          if(node.op==="&&")return evalExpr(node.left,env)?evalExpr(node.right,env):false;
+          if(node.op==="||")return evalExpr(node.left,env)?true:evalExpr(node.right,env);
+          const l=evalExpr(node.left,env),r=evalExpr(node.right,env);
+          switch(node.op){
+            case "+":return typeof l==="string"||typeof r==="string"?l+r:Number(l)+Number(r);
+            case "-":return Number(l)-Number(r);case "*":return Number(l)*Number(r);case "/":return Number(l)/Number(r);case "%":return Number(l)%Number(r);
+            case "<":return l<r;case ">":return l>r;case "<=":return l<=r;case ">=":return l>=r;
+            case "==":return l==r;case "!=":return l!=r;case "===":return l===r;case "!==":return l!==r;
+          }
+        }
+        case "Call":{
+          let fn,thisArg=null;
+          if(node.callee.type==="Member"){
+            thisArg=evalExpr(node.callee.obj,env);if(thisArg==null)throw new ScriptError(`Cannot call method '${node.callee.prop}' of ${thisArg}`,node.line,"TypeError");
+            fn=Array.isArray(thisArg)&&node.callee.prop==="remove"?item=>{const idx=thisArg.indexOf(item);if(idx>=0)return thisArg.splice(idx,1)[0]}:thisArg[node.callee.prop];
+            if(typeof fn!=="function")throw new ScriptError(`'${node.callee.prop}' is not a function`,node.line,"TypeError");
+          }else{
+            if(node.callee.type==="Ident"&&!resolveScope(env,node.callee.name))throw new ScriptError(`Unknown function '${node.callee.name}'`,node.line,"ReferenceError");
+            fn=evalExpr(node.callee,env);if(typeof fn!=="function")throw new ScriptError("Attempted to call a non-function value",node.line,"TypeError");
+          }
+          return fn.apply(thisArg,node.args.map(a=>evalExpr(a,env)));
+        }
+      }
+    }catch(err){
+      if(err instanceof ScriptError||err&&(err.__return||err.__break||err.__continue))throw err;
+      throw new ScriptError(err&&err.message?err.message:String(err),node.line,"RuntimeError");
+    }
+  }
+  function execStmt(stmt,env){
+    if(!stmt)return;
+    try{
+      switch(stmt.type){
+        case "Program":case "Block":{const bEnv=stmt.type==="Program"?env:makeEnv(env);for(const s of stmt.body)execStmt(s,bEnv);return}
+        case "ExprStmt":evalExpr(stmt.expr,env);return;
+        case "VarDecl":declareVar(env,stmt.kind,stmt.name,stmt.init?evalExpr(stmt.init,env):undefined);return;
+        case "FuncDecl":declareVar(env,"let",stmt.name,makeCallable(stmt.params,stmt.body,env));return;
+        case "Return":throw{__return:true,value:stmt.arg?evalExpr(stmt.arg,env):undefined};
+        case "Break":throw BREAK_SIGNAL;case "Continue":throw CONTINUE_SIGNAL;
+        case "If":if(evalExpr(stmt.test,env))execStmt(stmt.consequent,env);else if(stmt.alternate)execStmt(stmt.alternate,env);return;
+        case "While":{let g=0;while(evalExpr(stmt.test,env)){if(++g>1e6)throw new ScriptError("Loop iteration limit exceeded",stmt.line);try{execStmt(stmt.body,env)}catch(s){if(s===BREAK_SIGNAL)break;if(s===CONTINUE_SIGNAL)continue;throw s}}return}
+        case "For":{
+          const lEnv=makeEnv(env);if(stmt.init){if(stmt.init.type==="VarDecl")execStmt(stmt.init,lEnv);else evalExpr(stmt.init,lEnv)}
+          let g=0;while(!stmt.test||evalExpr(stmt.test,lEnv)){if(++g>1e6)throw new ScriptError("Loop iteration limit exceeded",stmt.line);try{execStmt(stmt.body,lEnv)}catch(s){if(s===BREAK_SIGNAL)break;if(s!==CONTINUE_SIGNAL)throw s}if(stmt.update)evalExpr(stmt.update,lEnv)}return;
+        }
+        case "ForOf":{
+          const iv=evalExpr(stmt.iterable,env),list=iv&&iv.__isGroup?iv.all:iv;
+          if(!list||typeof list[Symbol.iterator]!=="function")throw new ScriptError("Value in for..of loop is not iterable",stmt.line,"TypeError");
+          for(const it of list){const iEnv=makeEnv(env);declareVar(iEnv,stmt.kind,stmt.name,it);try{execStmt(stmt.body,iEnv)}catch(s){if(s===BREAK_SIGNAL)break;if(s===CONTINUE_SIGNAL)continue;throw s}}return;
+        }
+      }
+    }catch(err){
+      if(err instanceof ScriptError||err&&(err.__return||err.__break||err.__continue))throw err;
+      throw new ScriptError(err&&err.message?err.message:String(err),stmt.line,"RuntimeError");
+    }
+  }
+  execStmt(ast,globalScope);
+  return typeof globalScope.vars.update==="function"?globalScope.vars.update:()=>{};
+}
+
+function clearScene(){objects=[];background="#101827";activeAnimations=[];frameCount=0;deltaTime=0;elapsedTime=0;waitRemaining=0;stopSound()}
+function draw(){
+  ctx.fillStyle=background;ctx.fillRect(0,0,960,640);
+  for(let o of objects){
+    if(!o.visible)continue;
+    ctx.fillStyle=o.color;ctx.strokeStyle=o.color;ctx.lineWidth=o.lineWidth||2;
+    ctx.save();ctx.globalAlpha=clamp(o.opacity??1,0,1);ctx.translate(o.x,o.y);ctx.rotate(o.rotation||0);ctx.scale(o.scaleX??1,o.scaleY??1);
+    const rVal=o._r??o.r;
+    if(o.type==="circle"){ctx.beginPath();ctx.arc(0,0,rVal,0,Math.PI*2);ctx.fill()}
+    else if(o.type==="rect"){ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h)}
+    else if(o.type==="text"){ctx.font=`${o.size}px system-ui`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(o.text,0,0)}
+    else if(o.type==="line"){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(o.x2-o.x,o.y2-o.y);ctx.stroke()}
+    else if(o.type==="image"){
+      const img=imageCache[o.asset];
+      if(img&&img.complete&&img.naturalWidth){ctx.drawImage(img,-o.w/2,-o.h/2,o.w,o.h)}
+      else{ctx.strokeStyle="#9b83ff";ctx.strokeRect(-o.w/2,-o.h/2,o.w,o.h)}
+    }
+    ctx.restore();
+  }
+}
+
+function stop(){running=false;paused=false;document.getElementById("pause").textContent="Pause";if(frame)cancelAnimationFrame(frame);frame=0}
+function run(){
+  stop();clearScene();logs=[];out.textContent="";updateFn=()=>{};
+  try{
+    hydrateAssets();
+    const api=makeApi(),ast=parseScript(code.value);
+    updateFn=executeAst(ast,api);draw();start();log("Running. Objects: "+objects.length);
+  }catch(e){draw();log((e instanceof ScriptError&&e.name==="SyntaxError"?"Syntax error: ":"Error: ")+e.message)}
+}
+let paused=false;
+function start(){
+  running=true;paused=false;$("pause").textContent="Pause";last=performance.now();let shown=last,n=0;
+  function loop(now){
+    if(!running)return;
+    let dt=Math.max(0,Math.min((now-last)/1000,.05));last=now;n++;frameCount++;deltaTime=dt;elapsedTime+=dt;
+    if(now-shown>500){$("stats").textContent=Math.round(n*1000/(now-shown))+" fps, "+objects.length+" objects";shown=now;n=0}
+    try{
+      if(waitRemaining>0)waitRemaining=Math.max(0,waitRemaining-dt);
+      else{stepAnimations(dt);updateFn(dt)}
+      hits.clear();releasedKeys.clear();mouseHits=false;draw();frame=requestAnimationFrame(loop);
+    }catch(e){stop();log("Runtime error: "+e.message)}
+  }
+  frame=requestAnimationFrame(loop);
+}
+
+// Asset UI
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function renderAssets(){
+  const listEl=$("assetList"),names=Object.keys(projectAssets);
+  $("assetCount").textContent=names.length;
+  if(!names.length){listEl.innerHTML='<span style="color:#6d7388;font-size:11px">No assets uploaded yet.</span>';return}
+  listEl.innerHTML="";
+  for(const name of names){
+    const a=projectAssets[name],chip=document.createElement("div");chip.className="assetChip";
+    if(a.type==="image"){const img=document.createElement("img");img.src=a.dataUrl;chip.appendChild(img)}
+    else{const ic=document.createElement("span");ic.textContent="♪";ic.style.color="#ffd166";chip.appendChild(ic)}
+    const lbl=document.createElement("span");lbl.textContent=name;chip.appendChild(lbl);
+    const ins=document.createElement("button");ins.textContent="Insert";ins.onclick=()=>{
+      const snippet=a.type==="image"?`image(${JSON.stringify(name)}, 480, 320);`:`playSound(${JSON.stringify(name)});`;
+      const pos=code.selectionStart;code.setRangeText(snippet,pos,code.selectionEnd,"end");updateLines();store.set("q2d-code",code.value);
+    };chip.appendChild(ins);
+    if(a.type==="audio"){
+      const play=document.createElement("button");play.textContent="Play";play.onclick=()=>playSound(name);chip.appendChild(play);
+    }
+    const del=document.createElement("button");del.className="del";del.textContent="×";del.onclick=()=>{
+      stopSound(name);delete projectAssets[name];delete imageCache[name];delete audioInstances[name];renderAssets();saveProjectToStorage();
+    };chip.appendChild(del);
+    listEl.appendChild(chip);
+  }
+}
+function saveProjectToStorage(){try{store.set("q2d-assets",JSON.stringify(projectAssets))}catch(e){log("Note: asset storage limit reached in browser localStorage; use Save .quick2d to keep everything.")}}
+$("uploadAsset").onclick=()=>$("assetFile").click();
+$("assetFile").onchange=async e=>{
+  const files=[...e.target.files];
+  for(const f of files){
+    const type=f.type.startsWith("image/")?"image":f.type.startsWith("audio/")?"audio":null;
+    if(!type){log("Unsupported asset type: "+f.name);continue}
+    const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+    projectAssets[f.name]={name:f.name,type,mime:f.type,dataUrl};
+  }
+  e.target.value="";hydrateAssets();renderAssets();saveProjectToStorage();log("Uploaded "+files.length+" asset(s).");
+};
+
+// Encryption / Obfuscation for Exported Game
+function encodePayload(str){
+  const keyBytes=crypto.getRandomValues(new Uint8Array(16));
+  const raw=new TextEncoder().encode(str);
+  const out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)out[i]=raw[i]^keyBytes[i%keyBytes.length]^((i*31)&255);
+  const toB64=u8=>{let s="";for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s)};
+  return{k:toB64(keyBytes),d:toB64(out)};
+}
+
+// Editor Enhancements
+const PAIRS={"{":"}","(":")","[":"]",'"':'"',"'":"'","`":"`"};
+const activeLineEl=document.getElementById("activeLine");
+function updateActiveLine(){
+  const pos=code.selectionStart,lineIndex=code.value.slice(0,pos).split("\n").length-1;
+  const lh=parseFloat(getComputedStyle(code).lineHeight)||21.45;
+  activeLineEl.style.height=lh+"px";activeLineEl.style.top=(14+lineIndex*lh-code.scrollTop)+"px";
+}
+function findMatchingBracket(src,pos){
+  const openMap={"{":"}","(":")","[":"]"},closeMap={"}":"{",")":"(","]":"["};
+  for(const idx of [pos,pos-1]){
+    if(idx<0||idx>=src.length)continue;const ch=src[idx];
+    if(openMap[ch]){let d=0;for(let i=idx;i<src.length;i++){if(src[i]===ch)d++;else if(src[i]===openMap[ch]&&--d===0)return[idx,i]}}
+    else if(closeMap[ch]){let d=0;for(let i=idx;i>=0;i--){if(src[i]===ch)d++;else if(src[i]===closeMap[ch]&&--d===0)return[i,idx]}}
+  }
+  return null;
+}
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function highlightCode(src){
+ let escaped=escapeHtml(src);
+ return escaped.replace(/(\/\/[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b(let|const|var|function|return|if|else|for|of|while|true|false|null|new)\b|\b(circle|rect|text|line|image|sprite|playSound|stopSound|pauseSound|resumeSound|setVolume|hasAsset|listAssets|getAsset|withID|findID|countID|moveID|removeID|showID|hideID|rotateID|colorID|random|randomColor|clamp|abs|sqrt|sin|cos|tan|floor|ceil|round|min|max|lerp|key|keyDown|pressed|keyPressed|keyReleased|mouseX|mouseY|mouseDown|mousePressed|collide|collides|collidesID|collidingObjects|distance|animate|cancelAnimation|easeLinear|easeIn|easeOut|easeInOut|wait|stop|restart|frameCount|deltaTime|fps|timeElapsed|remove|beep|mouse|update|Math|console|print)\b|([+\-*\/=<>!]+)/g,(m,comment,string,num,key,fn,op)=>comment?'<span class="tok-comment">'+comment+'</span>':string?'<span class="tok-string">'+string+'</span>':num?'<span class="tok-number">'+num+'</span>':key?'<span class="'+(key==="true"||key==="false"||key==="null"?"tok-bool":"tok-key")+'">'+key+'</span>':fn?'<span class="tok-fn">'+fn+'</span>':op?'<span class="tok-operator">'+op+'</span>':m);
+}
+function syncHighlight(){
+ const src=code.value,match=code.selectionStart===code.selectionEnd?findMatchingBracket(src,code.selectionStart):null;
+ const html=!match?highlightCode(src):highlightCode(src.slice(0,match[0]))+'<span class="tok-match">'+escapeHtml(src[match[0]])+'</span>'+highlightCode(src.slice(match[0]+1,match[1]))+'<span class="tok-match">'+escapeHtml(src[match[1]])+'</span>'+highlightCode(src.slice(match[1]+1));
+ document.querySelector("#highlight code").innerHTML=html+"\n";
+ const hi=document.getElementById("highlight");hi.scrollTop=code.scrollTop;hi.scrollLeft=code.scrollLeft;updateActiveLine();
+}
+function updateLines(){let n=code.value.split("\n").length;gutter.textContent=Array.from({length:n},(_,i)=>i+1).join("\n");document.getElementById("lines").textContent=n+" lines";syncHighlight()}
+code.value=samples.starter;updateLines();code.addEventListener("input",updateLines);code.addEventListener("scroll",()=>{gutter.scrollTop=code.scrollTop;syncHighlight()});
+code.addEventListener("click",syncHighlight);code.addEventListener("keyup",syncHighlight);
+function formatCodeIndentation(src){
+ let indent=0;
+ return src.split("\n").map(raw=>{
+  const line=raw.trim();if(!line)return "";if(/^[}\])]/.test(line))indent=Math.max(0,indent-1);
+  const out="  ".repeat(indent)+line,opens=(line.match(/[{([]/g)||[]).length,closes=(line.match(/[})\]]/g)||[]).length;
+  if(opens>closes)indent+=opens-closes;else if(closes>opens&&!/^[}\])]/.test(line))indent=Math.max(0,indent-(closes-opens));return out;
+ }).join("\n");
+}
+function editorShortcut(e){
+ if(document.activeElement!==code)return;
+ const start=code.selectionStart,end=code.selectionEnd,value=code.value;
+ function replace(a,b,s,caret=a+s.length){code.setRangeText(s,a,b,"select");code.selectionStart=code.selectionEnd=caret;updateLines()}
+ if(e.shiftKey&&e.altKey&&e.key.toLowerCase()==="f"){e.preventDefault();const f=formatCodeIndentation(value);code.value=f;code.selectionStart=code.selectionEnd=Math.min(start,f.length);updateLines();return}
+ if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&PAIRS[e.key]){
+  const open=e.key,close=PAIRS[open],isQuote=open==='"'||open==="'"||open==="`";
+  if(start===end&&isQuote&&value[end]===open){e.preventDefault();code.selectionStart=code.selectionEnd=start+1;syncHighlight();return}
+  e.preventDefault();
+  if(start!==end){code.setRangeText(open+value.slice(start,end)+close,start,end,"select");code.selectionStart=start+1;code.selectionEnd=end+1;updateLines()}
+  else replace(start,end,open+close,start+1);return;
+ }
+ if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&start===end&&(e.key==="}"||e.key===")"||e.key==="]")){
+  if(value[start]===e.key){e.preventDefault();code.selectionStart=code.selectionEnd=start+1;syncHighlight();return}
+  if(e.key==="}"){const ls=value.lastIndexOf("\n",start-1)+1;if(/^  +$/.test(value.slice(ls,start))){e.preventDefault();replace(start-2,start,"}",start-1);return}}
+ }
+ if(e.key==="Backspace"&&start===end&&start>0&&PAIRS[value[start-1]]===value[start]){e.preventDefault();replace(start-1,start+1,"",start-1);return}
+ if(e.key==="Enter"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  e.preventDefault();const ls=value.lastIndexOf("\n",start-1)+1,cl=value.slice(ls,start),indent=(cl.match(/^\s*/)||[""])[0],pc=value[start-1]||"",nc=value[end]||"";
+  if((pc==="{"&&nc==="}")||(pc==="("&&nc===")")||(pc==="["&&nc==="]")){replace(start,end,"\n"+indent+"  \n"+indent,start+indent.length+3);return}
+  replace(start,end,"\n"+indent+(/[{([]\s*$/.test(cl)?"  ":""));return;
+ }
+ if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();if(start===end)replace(start,end,"  ",start+2);else{let a=value.lastIndexOf("\n",start-1)+1,b=value.indexOf("\n",end);if(b<0)b=value.length;let ch=value.slice(a,b).split("\n").map(l=>"  "+l).join("\n");replace(a,b,ch,end+2*ch.split("\n").length)}}
+ if(e.key==="Tab"&&e.shiftKey){e.preventDefault();let a=value.lastIndexOf("\n",start-1)+1,b=value.indexOf("\n",end);if(b<0)b=value.length;let ch=value.slice(a,b).split("\n").map(l=>l.startsWith("  ")?l.slice(2):l.startsWith(" ")?l.slice(1):l).join("\n");replace(a,b,ch,start)}
+ if(e.altKey&&(e.key==="ArrowUp"||e.key==="ArrowDown")){e.preventDefault();let a=value.lastIndexOf("\n",start-1)+1,b=value.indexOf("\n",end);if(b<0)b=value.length;let line=value.slice(a,b),prev=value.lastIndexOf("\n",a-2)+1,nextEnd=value.indexOf("\n",b+1);if(nextEnd<0)nextEnd=value.length;if(e.key==="ArrowUp"&&a>0){let pl=value.slice(prev,a-1);code.value=value.slice(0,prev)+line+"\n"+pl+value.slice(b);code.selectionStart=prev+(start-a);code.selectionEnd=prev+(end-a);updateLines()}if(e.key==="ArrowDown"&&b<value.length){let nl=value.slice(b+1,nextEnd);code.value=value.slice(0,a)+nl+"\n"+line+value.slice(nextEnd);let ns=a+nl.length+1+(start-a);code.selectionStart=ns;code.selectionEnd=ns+(end-start);updateLines()}}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"){e.preventDefault();let a=value.lastIndexOf("\n",start-1)+1,b=value.indexOf("\n",end);if(b<0)b=value.length;let line=value.slice(a,b);replace(b,b,"\n"+line,b+1+line.length)}
+ if((e.ctrlKey||e.metaKey)&&e.key==="/"){e.preventDefault();let a=value.lastIndexOf("\n",start-1)+1,b=value.indexOf("\n",end);if(b<0)b=value.length;let ch=value.slice(a,b),lines=ch.split("\n"),un=lines.every(l=>l.trimStart().startsWith("//"));replace(a,b,lines.map(l=>un?l.replace(/^\s*\/\/ ?/,""):l.replace(/^(\s*)/,"$1// ")).join("\n"))}
+}
+code.addEventListener("keydown",editorShortcut);
+document.getElementById("run").onclick=run;document.getElementById("stop").onclick=()=>{stop();stopSound();log("Stopped.")};
+document.getElementById("reset").onclick=()=>{stop();clearScene();draw();log("Scene cleared.")};
+const typing=t=>/^(TEXTAREA|INPUT|SELECT)$/.test(t.tagName);
+window.addEventListener("keydown",e=>{if(typing(e.target)||e.ctrlKey||e.metaKey)return;let k=e.key.toLowerCase();if(running&&(k===" "||k.startsWith("arrow")))e.preventDefault();if(!keys.has(k))hits.add(k);keys.add(k)});
+window.addEventListener("keyup",e=>{let k=e.key.toLowerCase();keys.delete(k);releasedKeys.add(k)});window.addEventListener("blur",()=>{keys.clear();mouse.down=false});
+let autoPaused=false;
+function pause(){running=false;cancelAnimationFrame(frame);paused=true;keys.clear();$("pause").textContent="Resume"}
+function showTab(name){const docs=name==="docs";$("docs").hidden=!docs;document.querySelectorAll(".panel").forEach(p=>p.hidden=docs);$("workspace").classList.toggle("docsmode",docs);for(const [id,on] of [["docsTab",docs],["appTab",!docs]]){$(id).classList.toggle("activeTab",on);$(id).setAttribute("aria-selected",on)}if(docs&&running){pause();autoPaused=true}else if(!docs){if(autoPaused&&paused)start();autoPaused=false;syncHighlight()}store.set("q2d-tab",name)}
+$("docsTab").onclick=()=>showTab("docs");$("appTab").onclick=$("backEditor").onclick=()=>showTab("editor");
+function setCode(v){code.focus();code.select();if(!document.execCommand(v?"insertText":"delete",false,v))code.value=v;code.scrollTop=0;updateLines();store.set("q2d-code",v)}
+$("load").onclick=()=>setCode(samples[$("example").value]);$("clear").onclick=()=>setCode("");
+function runNow(){autoPaused=false;showTab("editor");run();document.activeElement.blur()}
+$("run").onclick=runNow;$("pause").onclick=()=>{autoPaused=false;if(running)pause();else if(paused){showTab("editor");start()}$("pause").blur()};
+function download(name,href){const a=document.createElement("a");a.download=name;a.href=href;a.click()}
+const blobUrl=t=>URL.createObjectURL(new Blob([t]));
+
+// Save .quick2d project (script.js + all uploaded assets)
+const save=()=>{
+  const pkg={format:"quick2d-project",version:1,savedAt:new Date().toISOString(),script:code.value,assets:projectAssets};
+  download("project.quick2d",blobUrl(JSON.stringify(pkg)));
+  log("Saved project.quick2d ("+Object.keys(projectAssets).length+" assets).");
+};
+$("save").onclick=save;
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const txt=await f.text();
+  if(f.name.endsWith(".quick2d")){
+    try{
+      const pkg=JSON.parse(txt);
+      if(pkg&&typeof pkg.script==="string"){
+        setCode(pkg.script);
+        projectAssets=pkg.assets&&typeof pkg.assets==="object"?pkg.assets:{};
+        hydrateAssets();renderAssets();saveProjectToStorage();
+        log("Loaded "+f.name+" ("+Object.keys(projectAssets).length+" assets).");
+      }else throw new Error("Invalid .quick2d format");
+    }catch(err){log("Failed to open .quick2d: "+err.message)}
+  }else{
+    setCode(txt);log("Opened "+f.name);
+  }
+  e.target.value="";
+};
+
+// Export compiled & encrypted standalone HTML game
+$("export").onclick=()=>{
+  const helperCode=[
+    ScriptError.toString(),hydrateAssets.toString(),hasAsset.toString(),listAssets.toString(),getAsset.toString(),
+    playSound.toString(),stopSound.toString(),pauseSound.toString(),resumeSound.toString(),setVolume.toString(),
+    isSceneObject.toString(),attachObjectMethods.toString(),make.toString(),circle.toString(),rect.toString(),text.toString(),line.toString(),image.toString(),sprite.toString(),
+    matchingById.toString(),findID.toString(),countID.toString(),moveID.toString(),removeID.toString(),showID.toString(),hideID.toString(),rotateID.toString(),colorID.toString(),withID.toString(),
+    random.toString(),randomColor.toString(),clamp.toString(),abs.toString(),sqrt.toString(),sin.toString(),cos.toString(),tan.toString(),floor.toString(),ceil.toString(),round.toString(),min.toString(),max.toString(),lerp.toString(),
+    key.toString(),keyDown.toString(),pressed.toString(),keyPressed.toString(),keyReleased.toString(),mouseX.toString(),mouseY.toString(),mouseDown.toString(),mousePressed.toString(),
+    resolveTargets.toString(),box.toString(),distance.toString(),shapesOverlap.toString(),collidingObjects.toString(),collide.toString(),collides.toString(),collidesID.toString(),
+    easeLinear.toString(),easeIn.toString(),easeOut.toString(),easeInOut.toString(),cancelAnimation.toString(),animate.toString(),stepAnimations.toString(),wait.toString(),restart.toString(),
+    remove.toString(),beep.toString(),makeApi.toString(),draw.toString(),tokenizeScript.toString(),parseScript.toString(),executeAst.toString()
+  ].join("\n");
+  const bundle=JSON.stringify({s:code.value,a:projectAssets,r:helperCode});
+  const enc=encodePayload(bundle);
+  const loader=`(function(){function d(b){var s=atob(b),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}var k=d(${JSON.stringify(enc.k)}),p=d(${JSON.stringify(enc.d)}),o=new Uint8Array(p.length);for(var i=0;i<p.length;i++)o[i]=p[i]^k[i%k.length]^((i*31)&255);var m=JSON.parse(new TextDecoder().decode(o));var boot='const ctx=document.querySelector("canvas").getContext("2d");let objects=[],background="#101827",keys=new Set(),hits=new Set(),releasedKeys=new Set(),mouse={x:0,y:0,down:false},mouseHits=false,audio,frameCount=0,deltaTime=0,elapsedTime=0,waitRemaining=0,activeAnimations=[],imageCache={},audioInstances={};let projectAssets='+JSON.stringify(m.a)+';const norm=k=>{k=String(k).toLowerCase();return k==="space"?" ":k};const log=function(){};function stop(){}function run(){}function restart(){};'+m.r+';hydrateAssets();const api=makeApi(),update=executeAst(parseScript('+JSON.stringify(m.s)+'),api);onkeydown=e=>{const k=e.key.toLowerCase();if(k===" "||k.startsWith("arrow"))e.preventDefault();if(!keys.has(k))hits.add(k);keys.add(k)};onkeyup=e=>{const k=e.key.toLowerCase();keys.delete(k);releasedKeys.add(k)};const c=ctx.canvas,mv=e=>{const r=c.getBoundingClientRect();mouse.x=(e.clientX-r.left)*960/r.width;mouse.y=(e.clientY-r.top)*640/r.height};c.onpointermove=mv;c.onpointerdown=e=>{mv(e);mouse.down=true;mouseHits=true};onpointerup=()=>mouse.down=false;let last=performance.now();requestAnimationFrame(function loop(t){let dt=Math.max(0,Math.min((t-last)/1000,.05));last=t;frameCount++;deltaTime=dt;elapsedTime+=dt;if(waitRemaining>0)waitRemaining=Math.max(0,waitRemaining-dt);else{stepAnimations(dt);update(dt)}hits.clear();releasedKeys.clear();mouseHits=false;draw();requestAnimationFrame(loop)});';(0,Function)(boot)()})();`;
+  const safeLoader=loader.replace(/<\/script>/gi,'<\\/script>');download("game.html",blobUrl('<!doctype html><meta charset="utf-8"><title>Quick2D Game</title><body style="margin:0;background:#000"><canvas width="960" height="640" style="display:block;margin:auto;max-width:100vw;max-height:100vh;touch-action:none"></canvas><script>'+safeLoader+'<\/script>'));
+  log("Exported encrypted standalone game.html.");
+};
+
+$("shot").onclick=()=>download("scene.png",canvas.toDataURL());
+$("full").onclick=()=>canvas.requestFullscreen&&canvas.requestFullscreen().catch(()=>log("Fullscreen is not available here."));
+function move(e){const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*960/r.width;mouse.y=(e.clientY-r.top)*640/r.height}
+canvas.style.touchAction="none";canvas.onpointermove=move;canvas.onpointerdown=e=>{move(e);mouse.down=true;mouseHits=true};window.addEventListener("pointerup",()=>mouse.down=false);
+window.addEventListener("keydown",e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.key==="Enter"){e.preventDefault();runNow()}else if(e.key.toLowerCase()==="s"){e.preventDefault();save()}});
+code.addEventListener("input",()=>store.set("q2d-code",code.value));
+const sections=[];for(const el of document.querySelector(".docsContent").children){if(el.tagName==="H2"||!sections.length)sections.push([]);sections.at(-1).push(el)}
+document.querySelectorAll(".docsContent pre").forEach(pre=>{const b=document.createElement("button");b.className="try";b.textContent="Try in editor";b.onclick=()=>{stop();showTab("editor");setCode(pre.textContent)};pre.after(b)});
+$("search").oninput=e=>{const q=e.target.value.trim().toLowerCase();for(const x of sections){const hit=x.some(el=>el.textContent.toLowerCase().includes(q));x.forEach(el=>el.hidden=!hit)}};
+const saved=store.get("q2d-code");if(saved!==null){code.value=saved;updateLines()}
+try{const sa=store.get("q2d-assets");if(sa){projectAssets=JSON.parse(sa);hydrateAssets()}}catch(e){}
+renderAssets();
+showTab(store.get("q2d-tab")||"editor");
+draw();
+</script>
+<style>
+#ac,#sig{position:fixed;z-index:20;background:#1c1e29;border:1px solid #454a63;font:12px/1.5 Consolas,monospace;color:var(--text)}
+#ac{width:min(320px,95vw)}#acList{max-height:200px;overflow:auto}
+.acItem{display:flex;gap:8px;padding:2px 8px;cursor:pointer;white-space:nowrap}.acItem.on{background:#4b3b8f}
+.acItem i{font-style:normal;width:14px;color:#82b8ff}.acItem b{font-weight:400}.acItem mark{background:none;color:#ffd166}
+#acDoc{border-top:1px solid #454a63;padding:6px 8px;color:#b6bac9;white-space:pre-wrap}
+#sig{padding:4px 8px;max-width:95vw}#sig b{color:#ffd166}
+</style>
+<div id="ac" role="listbox" hidden><div id="acList"></div><div id="acDoc"></div></div><div id="sig" hidden></div>
+<script>
+(()=>{
+const F=(n,p,d,k="ƒ")=>({n,p,d,k}),P=(list,d)=>list.split(" ").map(n=>F(n,null,d,"◇"));
+const M=list=>list.split(" ").map(s=>{const [n,p=""]=s.split(":");return F(n,p,"Method")});
+const api=[
+F("circle","x, y, radius, color, id?","Creates a circle."),
+F("rect","x, y, width, height, color, id?","Creates a rectangle centred on x, y."),
+F("text","value, x, y, size, color, id?","Creates centred text."),
+F("line","x1, y1, x2, y2, color, width, id?","Creates a line."),
+F("image","name, x, y, width?, height?, id?","Draws an uploaded image asset."),
+F("sprite","name, x, y, width?, height?, id?","Draws an uploaded image asset."),
+F("playSound","name, volume?, loop?","Plays an uploaded audio asset."),
+F("stopSound","name?","Stops a sound or all sounds."),
+F("pauseSound","name","Pauses an uploaded audio asset."),
+F("resumeSound","name","Resumes an uploaded audio asset."),
+F("setVolume","name, volume","Sets volume (0 to 1) of a sound."),
+F("hasAsset","name","True if an asset with that name exists."),
+F("listAssets","","Returns an array of uploaded asset names."),
+F("getAsset","name","Returns asset metadata by name."),
+F("withID","id","Returns a dynamic group for objects with id."),
+F("findID","id","Returns first object with id."),
+F("countID","id","Returns count of objects with id."),
+F("moveID","id, dx, dy","Moves objects with id."),
+F("removeID","id","Removes objects with id."),
+F("showID","id","Shows objects with id."),
+F("hideID","id","Hides objects with id."),
+F("rotateID","id, angle","Rotates objects with id."),
+F("colorID","id, color","Colors objects with id."),
+F("random","min, max","Random number from min up to max."),
+F("randomColor","","Random bright colour."),
+F("clamp","value, min, max","Keeps a value within limits."),
+F("abs","value","Absolute value."),F("sqrt","value","Square root."),
+F("sin","angle","Sine in radians."),F("cos","angle","Cosine in radians."),F("tan","angle","Tangent in radians."),
+F("floor","value","Floor value."),F("ceil","value","Ceiling value."),F("round","value","Rounded value."),
+F("min","a, b","Smaller value."),F("max","a, b","Larger value."),F("lerp","a, b, t","Linear interpolation."),
+F("key","name","True while a key is held."),F("keyDown","name","True while a key is held."),
+F("pressed","name","True for one frame when a key goes down."),F("keyPressed","name","True for one frame when a key goes down."),
+F("keyReleased","name","True when a key is released."),
+F("mouseX","","Mouse X coordinate."),F("mouseY","","Mouse Y coordinate."),
+F("mouseDown","button?","True while mouse button is held."),F("mousePressed","button?","True when mouse button goes down."),
+F("collide","a, b","True when shapes, IDs, or groups overlap."),F("collides","a, b","True when shapes, IDs, or groups overlap."),
+F("collidesID","idA, idB","True when two ID groups overlap."),F("collidingObjects","a, b","Returns array of colliding objects."),
+F("distance","a, b","Distance between two objects or points."),
+F("animate","target, props, duration, options, onComplete","Animates numeric properties."),
+F("cancelAnimation","targetOrAnim","Cancels active animation."),
+F("easeLinear","t","Linear easing."),F("easeIn","t","Ease-in quadratic."),F("easeOut","t","Ease-out quadratic."),F("easeInOut","t","Ease-in-out quadratic."),
+F("wait","ms","Waits before continuing update."),F("stop","","Stops execution."),F("restart","","Restarts the script."),
+F("remove","object","Deletes an object."),F("beep","frequency, seconds","Plays a tone."),
+F("setBackground","color","Sets the background colour."),F("print","value","Writes to the console panel.")
+];
+const words=[...api,F("mouse",null,"Pointer position and button.","◇"),F("Math",null,"Maths functions.","◇"),F("console",null,"Console output.","◇"),F("frameCount",null,"Current frame count.","◇"),F("deltaTime",null,"Frame delta time in seconds.","◇"),F("fps",null,"Approximate frames per second.","◇"),F("timeElapsed",null,"Total elapsed time in seconds.","◇"),..."let const var function return if else for of while break continue true false null undefined new switch case typeof".split(" ").map(n=>F(n,null,"Keyword","≡"))];
+const snip=(n,s,d)=>({n,s,d,k:"▭"});
+words.push(snip("update","function update(dt) {\n  $0\n}","Game loop, runs every frame"),snip("fori","for (let i = 0; i < $0; i++) {\n  \n}","Counted loop"),snip("forof","for (const item of $0) {\n  \n}","Loop over a list"),snip("ifkey",'if (key("$0")) {\n  \n}',"React to a held key"),snip("fn","function $0() {\n  \n}","Function"),snip("ifelse","if ($0) {\n  \n} else {\n  \n}","If / else"));
+const shape=P("x y color visible rotation opacity scaleX scaleY id asset","Object property").concat(P("w h width height","Size (rectangles/images)"),P("r","Radius (circles)"),P("text size","Text objects"),P("x2 y2 lineWidth","Lines"),P("vx vy","Free for your velocity"),M("move:dx,dy remove clone"));
+const groupMembers=P("count","Number of matching objects in group").concat(P("all","Array of matching objects in group"),M("move:dx,dy rotate:angle set:props each:callback remove"),shape);
+const members={Math:M("abs:x floor:x ceil:x round:x sqrt:x sin:angle cos:angle atan2:y,x hypot:x,y min:a,b max:a,b pow:base,exp sign:x random trunc:x").concat(P("PI E","Constant")),mouse:P("x y down","Mouse state"),console:M("log:value"),array:M("push:item pop shift unshift:item splice:start,count slice:start,end forEach:callback map:callback filter:callback find:callback findIndex:callback some:callback every:callback includes:item indexOf:item join:separator reverse sort:compare reduce:callback,initial remove:item").concat(P("length","Item count")),string:M("toUpperCase toLowerCase includes:text split:separator slice:start,end replace:from,to trim padStart:length,fill startsWith:text").concat(P("length","Character count"))};
+const colors='#ffffff #000000 #ff6b6b #ffd166 #76e2ad #55ccff #8b7bff #ff9dba'.split(" ").map(n=>F(n,null,"Colour","■"));
+const keys=["arrowleft","arrowright","arrowup","arrowdown","space","enter","shift","w","a","s","d"].map(n=>F(n,null,"Key name","⌨"));
+const box=$("ac"),list=$("acList"),doc=$("acDoc"),sig=$("sig");let items=[],sel=0,from=0,busy=false;
+const esc=escapeHtml;
+function hide(){box.hidden=true;sig.hidden=true}
+function membersForExpr(expr){
+  const t=expr.trim();if(!t)return null;
+  if(/\bwithID\s*\([^)]*\)\s*\.all$/.test(t))return members.array;
+  if(/\bwithID\s*\([^)]*\)$/.test(t))return groupMembers;
+  if(/\bfindID\s*\([^)]*\)$/.test(t))return shape;
+  if(/^(?:circle|rect|text|line|image|sprite)\s*\([^)]*\)$/.test(t))return shape;
+  if(/\[[^\]]*\]$/.test(t))return shape;
+  const im=t.match(/([A-Za-z_]\w*)$/);if(im)return typeOf(im[1]);
+  return shape.concat(groupMembers);
+}
+function typeOf(name){
+  const t=code.value,m=t.match(new RegExp("\\b"+name+"\\s*=\\s*([\\[\"'`{]|(?:circle|rect|text|line|image|sprite|withID|findID)\\b)"));
+  if(members[name])return members[name];if(!m)return shape.concat(members.array,groupMembers);
+  if(m[1]==="[")return members.array;if("\"'`".includes(m[1]))return members.string;
+  if(m[1]==="{"){const body=t.slice(m.index).split("}")[0];return[...body.matchAll(/[{,]\s*(\w+)\s*:/g)].map(x=>F(x[1],null,"Property of "+name,"◇"))}
+  if(m[1]==="withID")return groupMembers;return shape;
+}
+function userWords(word){
+  const t=code.value,found=new Map();
+  for(const m of t.matchAll(/\bfunction\s+(\w+)\s*\(([^)]*)\)/g))found.set(m[1],F(m[1],m[2],"Your function"));
+  for(const m of t.replace(/\/\/.*|(["'`])(?:\\.|(?!\1).)*\1/g,"").matchAll(/\b[A-Za-z_]\w*/g))if(m[0]!==word&&!found.has(m[0])&&!words.some(w=>w.n===m[0]))found.set(m[0],F(m[0],null,"From your code","𝑥"));
+  return[...found.values()];
+}
+function score(n,q){const a=n.toLowerCase(),b=q.toLowerCase();if(a.startsWith(b))return n.startsWith(q)?0:1;let i=0;for(const c of a)if(c===b[i])i++;return i===b.length&&a[0]===b[0]?2:-1}
+function context(){const pos=code.selectionStart,before=code.value.slice(code.value.lastIndexOf("\n",pos-1)+1,pos);let q=null,comment=false;for(let i=0;i<before.length;i++){const c=before[i];if(q){if(c==="\\")i++;else if(c===q.c)q=null}else if("\"'`".includes(c))q={c,i};else if(c==="/"&&before[i+1]==="/"){comment=true;break}}return{pos,before,q,comment}}
+function place(el,pos){const s=getComputedStyle(code),c=document.createElement("canvas").getContext("2d");c.font=s.fontSize+" "+s.fontFamily;const lines=code.value.slice(0,pos).split("\n"),lh=parseFloat(s.lineHeight),r=code.getBoundingClientRect();const x=r.left+14+c.measureText(lines.at(-1).replace(/\t/g,"  ")).width-code.scrollLeft,y=r.top+14+lines.length*lh-code.scrollTop;el.hidden=false;el.style.left=Math.max(4,Math.min(x,innerWidth-el.offsetWidth-4))+"px";el.style.top=(y+el.offsetHeight>innerHeight?Math.max(4,y-lh-el.offsetHeight):y)+"px";return{y,lh}}
+function signature(ctx){let depth=0,arg=0;const b=ctx.before;for(let i=b.length-1;i>=0;i--){const c=b[i];if(c===")"||c==="]")depth++;else if(c==="[")depth--;else if(c===","&&!depth)arg++;else if(c==="("){if(depth){depth--;continue}const n=(b.slice(0,i).match(/(\w+)$/)||[])[1],f=[...api,...members.Math,...userWords("")].find(w=>w.n===n&&w.p!=null);if(!f)return;sig.innerHTML=n+"("+f.p.split(",").map((p,j)=>j===arg?"<b>"+esc(p.trim())+"</b>":esc(p.trim())).join(", ")+")";const{y,lh}=place(sig,ctx.pos);sig.style.top=Math.max(4,y-lh-sig.offsetHeight)+"px";return}}}
+function suggest(force){
+  hide();const ctx=context();if(ctx.comment||code.selectionStart!==code.selectionEnd)return;
+  let word,pool;
+  if(ctx.q){
+    word=ctx.before.slice(ctx.q.i+1);const head=ctx.before.slice(0,ctx.q.i);
+    if(/\b(key|keyDown|pressed|keyPressed|keyReleased)\(\s*$/.test(head))pool=keys;
+    else if(/\b(image|sprite|playSound|stopSound|pauseSound|resumeSound|setVolume|hasAsset|getAsset)\(\s*$/.test(head))pool=Object.keys(projectAssets).map(n=>F(n,null,projectAssets[n].type+" asset","◆"));
+    else if(word.startsWith("#")||/(color|Background)\b.*[=(]\s*$|\b(circle|rect|text|line)\(.*,\s*$/.test(head))pool=colors;
+    else pool=[];
+  }else{
+    word=(ctx.before.match(/[A-Za-z_]\w*$/)||[""])[0];const head=ctx.before.slice(0,ctx.before.length-word.length);
+    const dotMatch=head.match(/((?:\bwithID\s*\([^)]*\)|\bfindID\s*\([^)]*\)|\b(?:circle|rect|text|line|image|sprite)\s*\([^)]*\)|[A-Za-z_]\w*)(?:\.[A-Za-z_]\w*|\s*\[[^\]]*\])*)\.$/);
+    if(dotMatch)pool=membersForExpr(dotMatch[1])||shape;
+    else if(head.endsWith(".")||/\b(let|const|var|function)\s+$/.test(head))pool=[];
+    else pool=word||force?words.concat(userWords(word)):[];
+    signature(ctx);
+  }
+  from=ctx.pos-word.length;
+  items=pool.map(w=>({w,s:score(w.n,word)})).filter(x=>x.s>=0).sort((a,b)=>a.s-b.s||a.w.n.localeCompare(b.w.n)).map(x=>x.w);
+  if(!items.length||(!force&&items.length===1&&items[0].n===word&&!items[0].s))return;
+  sel=0;list.innerHTML=items.map((w,i)=>'<div class="acItem" role="option" data-i="'+i+'"><i>'+w.k+'</i><b>'+(w.n.toLowerCase().startsWith(word.toLowerCase())?"<mark>"+esc(w.n.slice(0,word.length))+"</mark>"+esc(w.n.slice(word.length)):esc(w.n))+"</b></div>").join("");
+  mark();place(box,ctx.pos);
+}
+function mark(){[...list.children].forEach((el,i)=>el.classList.toggle("on",i===sel));list.children[sel].scrollIntoView({block:"nearest"});const w=items[sel];doc.textContent=(w.p!=null?w.n+"("+w.p+")\n":"")+(w.s?w.s.replace("$0","…")+"\n":"")+w.d}
+function accept(){const w=items[sel];let t=w.n,caret;if(w.s){const indent=code.value.slice(0,from).split("\n").at(-1).match(/^\s*/)[0];t=w.s.replace(/\n/g,"\n"+indent);caret=from+t.indexOf("$0");t=t.replace("$0","")}else if(w.p!=null&&code.value[code.selectionStart]!=="("){t+="()";caret=from+t.length-(w.p?1:0)}busy=true;code.setSelectionRange(from,code.selectionStart);if(!document.execCommand("insertText",false,t)){code.setRangeText(t,from,code.selectionEnd,"end");updateLines()}if(caret!=null)code.setSelectionRange(caret,caret);busy=false;store.set("q2d-code",code.value);hide();signature(context())}
+code.addEventListener("keydown",e=>{const stopIt=()=>{e.preventDefault();e.stopImmediatePropagation()};if(e.ctrlKey&&e.code==="Space"){stopIt();suggest(true);return}if(e.key==="Escape"){hide();return}if(box.hidden||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){stopIt();sel=(sel+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;mark()}else if(e.key==="Enter"||e.key==="Tab"){stopIt();accept()}else if(e.key.startsWith("Arrow")||e.key==="Home"||e.key==="End")hide()},true);
+code.addEventListener("input",e=>{if(busy)return;if(/^(insertText|deleteContent|insertCompositionText)/.test(e.inputType||"")&&document.activeElement===code)suggest(false);else hide()});
+for(const ev of ["blur","scroll","click"])code.addEventListener(ev,hide);
+box.addEventListener("pointerdown",e=>e.preventDefault());
+list.addEventListener("click",e=>{const el=e.target.closest(".acItem");if(el){sel=+el.dataset.i;accept()}});
+window.addEventListener("resize",hide);
+})();
+</script>
+</body></html>

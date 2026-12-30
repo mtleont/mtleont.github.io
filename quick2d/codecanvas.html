@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeCanvas — Tiny Game Studio</title>
+<style>
+:root{--bg:#101117;--panel:#171922;--panel2:#1d202b;--line:#2c3040;--text:#e9eaf2;--muted:#858ba1;--purple:#9b7bff;--green:#7ce6b2;--red:#ff7f8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif;height:100vh;overflow:hidden}
+header{height:58px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:#14151d}
+.brand{font-weight:850;font-size:17px;letter-spacing:-.5px}.brand span{color:var(--purple)}.project{color:var(--muted);font-size:12px;margin-left:18px}
+.topleft,.topright{display:flex;align-items:center;gap:12px}.pill{border:1px solid var(--line);background:var(--panel2);padding:7px 10px;border-radius:8px;color:var(--muted);font-size:12px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:8px;font-weight:700;cursor:pointer}button:hover{border-color:#6d5aa9}button.run{background:#7555d9;border-color:#7555d9;color:white}button.stop{color:#ff9ba7}main{height:calc(100vh - 58px);display:grid;grid-template-columns:minmax(350px,48%) 1fr;gap:12px;padding:12px}
+.pane{min-height:0;border:1px solid var(--line);background:var(--panel);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.panehead{height:45px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-bottom:1px solid var(--line);font-size:12px;font-weight:750}.panehead small{font-weight:500;color:var(--muted)}
+.editorwrap{position:relative;display:flex;flex:1;min-height:0;background:#11131a;font:13px/1.7 "Cascadia Code",Consolas,monospace}
+#gutter{width:43px;padding:15px 9px;text-align:right;color:#555b70;white-space:pre;user-select:none;border-right:1px solid #252735}
+#editor{flex:1;resize:none;border:0;outline:0;background:transparent;color:#d7dcf3;padding:15px;white-space:pre;overflow:auto;font:inherit;tab-size:2}
+.editorfooter{padding:9px 13px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:11px}
+.examples{display:flex;gap:6px;flex-wrap:wrap;padding:10px 13px;border-bottom:1px solid var(--line)}.examples button{font-size:11px;padding:6px 9px}
+.stagearea{padding:15px;flex:1;display:flex;align-items:center;justify-content:center;min-height:0;background:radial-gradient(ellipse at center,#1d202b 0%,#151720 70%)}
+canvas{width:min(100%,960px);aspect-ratio:3/2;background:#f7f8fc;border-radius:8px;box-shadow:0 15px 45px #0005;image-rendering:auto}
+.bottom{display:grid;grid-template-columns:1fr 1fr;min-height:110px;border-top:1px solid var(--line)}
+.log,.inspector{padding:12px 15px;min-width:0}.log{border-right:1px solid var(--line)}.subhead{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+#status{font:12px/1.5 Consolas,monospace;color:var(--green);white-space:pre-wrap;max-height:70px;overflow:auto}.inspector p{margin:3px 0;color:var(--muted);font-size:12px}.inspector b{color:#d8d9e7}
+@media(max-width:800px){body{height:auto;overflow:auto}main{height:auto;grid-template-columns:1fr}.pane{min-height:450px}.stagepane{min-height:520px}header{padding:0 10px}.project{display:none}}
+</style>
+</head>
+<body>
+<header><div class="topleft"><div class="brand"><span>✦</span> CodeCanvas</div><div class="project">Untitled project <span style="color:#5d6275">/</span> main.code</div></div><div class="topright"><div class="pill">Custom language · v0.1</div><button id="reset">Reset</button><button id="stop" class="stop">■ Stop</button><button id="run" class="run">▶ Run</button></div></header>
+<main>
+<section class="pane">
+<div class="panehead"><span>⌘ &nbsp; Code editor</span><small>All scene creation happens in code</small></div>
+<div class="examples"><button data-example="basic">Starter scene</button><button data-example="orbit">Orbit animation</button><button data-example="bounce">Bouncing ball</button><button data-example="text">Text & shapes</button></div>
+<div class="editorwrap"><div id="gutter">1</div><textarea id="editor" spellcheck="false" aria-label="Code editor"></textarea></div>
+<div class="editorfooter"><span>CODE · custom syntax</span><span id="linecount">1 line</span></div>
+</section>
+<section class="pane stagepane">
+<div class="panehead"><span>▣ &nbsp; Canvas preview</span><small>480 × 320 units</small></div>
+<div class="stagearea"><canvas id="canvas" width="960" height="640"></canvas></div>
+<div class="bottom"><div class="log"><div class="subhead">Console output</div><div id="status">Ready. Press Run to execute your script.</div></div><div class="inspector"><div class="subhead">Scene info</div><p><b id="objects">0</b> objects in scene</p><p>Coordinates: center origin · positive Y points up</p><p>Shapes: rect, circle, triangle, text</p></div></div>
+</section>
+</main>
+<script>
+const starter=`// Make a scene entirely with code
+setStageColor("#111827")
+
+sprite("Sun", 0, 65, "#ffd166", 70, "circle")
+sprite("Planet", -100, -10, "#63b3ed", 42, "circle")
+sprite("Moon", -140, -35, "#d8dee9", 18, "circle")
+sprite("Title", 0, 125, "#ffffff", 1, "text")
+GetSprite("Title").setText("CODE YOUR WORLD")
+
+while true do
+  GetSprite("Planet").turn(1)
+  GetSprite("Planet").x += 0.6
+  wait(0.03)
+end`;
+const orbit=`setStageColor("#0b1020")
+sprite("Star", 0, 0, "#ffe08a", 48, "circle")
+sprite("Orbiter", 0, 0, "#a78bfa", 24, "circle")
+sprite("Satellite", 0, 0, "#5eead4", 12, "circle")
+angle = 0
+while true do
+  angle += 2
+  GetSprite("Orbiter").goto(cos(angle)*100, sin(angle)*100)
+  GetSprite("Satellite").goto(cos(angle*2)*165, sin(angle*2)*165)
+  wait(0.02)
+end`;
+const bounce=`setStageColor("#18212f")
+sprite("Ball", -100, 30, "#fb7185", 36, "circle")
+sprite("Floor", 0, -135, "#34d399", 100, "rect")
+speed = 3
+while true do
+  GetSprite("Ball").y += speed
+  speed -= 0.12
+  if GetSprite("Ball").y < -100 do
+    speed = 3
+  end
+  wait(0.02)
+end`;
+const text=`setStageColor("#251b3d")
+sprite("Box", -110, -20, "#a78bfa", 75, "rect")
+sprite("Triangle", 10, -20, "#fbbf24", 65, "triangle")
+sprite("Circle", 125, -20, "#fb7185", 65, "circle")
+sprite("Label", 0, 110, "#ffffff", 1, "text")
+GetSprite("Label").setText("SHAPES FROM CODE")
+saySprite("Circle", "Hello, world!", 3)`;
+const editor=document.getElementById('editor'), gutter=document.getElementById('gutter'), canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
+editor.value=starter;
+function updateLines(){let n=editor.value.split('\n').length;gutter.textContent=Array.from({length:n},(_,i)=>i+1).join('\n');document.getElementById('linecount').textContent=n+' lines'}
+editor.addEventListener('input',updateLines);editor.addEventListener('scroll',()=>gutter.scrollTop=editor.scrollTop);
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{editor.value=({basic:starter,orbit,bounce,text})[b.dataset.example];updateLines();});
+let scene=[],running=false,raf=0,vars={},stage="#f7f8fc";
+function getSprite(n){let s=scene.find(o=>o.name===n);if(!s)throw Error('Unknown sprite "'+n+'"');return s}
+function draw(){ctx.fillStyle=stage;ctx.fillRect(0,0,960,640);for(let s of scene){if(!s.visible)continue;let x=480+s.x*2,y=320-s.y*2,size=s.size*2;s.color=s.color||'#fff';ctx.fillStyle=s.color;ctx.strokeStyle=s.color;
+if(s.shape==='circle'){ctx.beginPath();ctx.arc(x,y,size/2,0,Math.PI*2);ctx.fill()}
+else if(s.shape==='triangle'){ctx.beginPath();ctx.moveTo(x,y-size/2);ctx.lineTo(x-size/2,y+size/2);ctx.lineTo(x+size/2,y+size/2);ctx.closePath();ctx.fill()}
+else if(s.shape==='text'){ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.fillText(s.text||s.name,x,y)}
+else{ctx.fillRect(x-size/2,y-size/2,size,size)}
+if(s.speech){ctx.fillStyle='#fff';ctx.strokeStyle='#222';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-95,y-size/2-55,190,42,10);ctx.fill();ctx.stroke();ctx.fillStyle='#222';ctx.font='18px system-ui';ctx.textAlign='center';ctx.fillText(s.speech,x,y-size/2-28)}
+}}
+const funcs={abs,floor,ceil,round,trunc,sqrt,cbrt,exp,log,log10,sin:v=>Math.sin(v*Math.PI/180),cos:v=>Math.cos(v*Math.PI/180),tan:v=>Math.tan(v*Math.PI/180),min,max,hypot,pow,clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),distance:(x1,y1,x2,y2)=>Math.hypot(x2-x1,y2-y1),random:(a=0,b=1)=>a+Math.random()*(b-a),randomInt:(a=0,b=1)=>Math.floor(a+Math.random()*(b-a+1)),pi:Math.PI,e:Math.E,tau:Math.PI*2};
+function evalExpr(expr){expr=expr.trim().replace(/\^/g,'**').replace(/\btrue\b/g,'true').replace(/\bfalse\b/g,'false');let names={...vars,...funcs,GetSprite:getSprite,scene,stageWidth:480,stageHeight:320,spriteCount:scene.length};return Function(...Object.keys(names),'return ('+expr+')')(...Object.values(names))}
+function callLine(line){
+let m;
+if((m=line.match(/^sprite\((.*)\)$/))){let a=splitArgs(m[1]).map(evalExpr);scene.push({name:String(a[0]),x:Number(a[1]||0),y:Number(a[2]||0),color:a[3]||'#7c8cff',size:Number(a[4]||40),shape:a[5]||'circle',visible:true,direction:0,text:''});return}
+if((m=line.match(/^setStageColor\((.*)\)$/))){stage=evalExpr(m[1]);return}
+if((m=line.match(/^saySprite\((.*)\)$/))){let a=splitArgs(m[1]).map(evalExpr);getSprite(a[0]).speech=String(a[1]);return}
+if((m=line.match(/^setGlobal\((.*)\)$/))){let a=splitArgs(m[1]);vars[evalExpr(a[0])]=evalExpr(a[1]);return}
+if((m=line.match(/^changeGlobal\((.*)\)$/))){let a=splitArgs(m[1]);vars[evalExpr(a[0])]+=evalExpr(a[1]||'1');return}
+if(line==='wait(0)'||line.startsWith('wait(')){return}
+let assignment=line.match(/^(.+?)\s*(\+=|-=|\*=|\/=|=)\s*(.+)$/);
+if(assignment){let lhs=assignment[1].trim(),op=assignment[2],v=evalExpr(assignment[3]);if(lhs.startsWith('GetSprite(')){let prop=lhs.match(/^GetSprite\((.*)\)\.(\w+)$/);if(!prop)throw Error('Bad sprite property');let s=getSprite(evalExpr(prop[1])),key=prop[2];s[key]=op==='='?v:evalExpr('('+s[key]+')'+op[0]+'('+v+')');return}vars[lhs]=op==='='?v:evalExpr('('+vars[lhs]+')'+op[0]+'('+v+')');return}
+if((m=line.match(/^GetSprite\((.*)\)\.(\w+)\((.*)\)$/))){let s=getSprite(evalExpr(m[1])),method=m[2],a=splitArgs(m[3]).map(evalExpr);if(method==='goto'){s.x=a[0];s.y=a[1]}else if(method==='turn')s.direction+=a[0]||15;else if(method==='move'){s.x+=Math.cos(s.direction*Math.PI/180)*(a[0]||10);s.y+=Math.sin(s.direction*Math.PI/180)*(a[0]||10)}else if(method==='setText')s.text=String(a[0]);else if(method==='changeSize')s.size+=a[0];else if(method==='setSize')s.size=a[0];else if(method==='show')s.visible=true;else if(method==='hide')s.visible=false;else if(method==='say')s.speech=String(a[0]);else if(method==='clearSpeech')s.speech='';else if(method==='setX')s.x=a[0];else if(method==='setY')s.y=a[0];else throw Error('Unknown sprite method '+method);return}
+if(line.startsWith('print(')||line.startsWith('say(')){let v=evalExpr(line.slice(line.indexOf('(')+1,-1));status.textContent+=`\n${v}`;return}
+evalExpr(line);
+}
+function splitArgs(s){let out=[],cur='',depth=0,quote='';for(let c of s){if(quote){cur+=c;if(c===quote)quote='';continue}if(c==='"'||c==="'"){quote=c;cur+=c}else if(c==='('){depth++;cur+=c}else if(c===')'){depth--;cur+=c}else if(c===','&&depth===0){out.push(cur);cur=''}else cur+=c}if(cur.trim())out.push(cur);return out}
+function tokenizeBlocks(lines){let i=0;function block(stop=[]){let out=[];while(i<lines.length){let l=lines[i++].trim();if(!l||l.startsWith('//'))continue;if(stop.includes(l))return {out,stop:l};if(l.startsWith('while ')&&l.endsWith(' do')){let cond=l.slice(6,-3).trim(),b=block(['end']);out.push({type:'while',cond,body:b.out});continue}if(l.startsWith('if ')&&l.endsWith(' do')){let cond=l.slice(3,-3).trim(),b=block(['else','end']);let other=[];if(b.stop==='else')other=block(['end']).out;out.push({type:'if',cond,body:b.out,other});continue}out.push({type:'line',line:l})}return {out,stop:''}}return block().out}
+async function runCode(){stopRun();scene=[];vars={};stage='#f7f8fc';status.textContent='Running…';let ast;try{ast=tokenizeBlocks(editor.value.split('\n'));running=true;let steps=0;async function execute(nodes){for(let node of nodes){if(!running)return;if(++steps>10000)throw Error('Safety stop: more than 10,000 statements');if(node.type==='line')callLine(node.line);else if(node.type==='if')await execute(evalExpr(node.cond)?node.body:node.other);else if(node.type==='while'){let count=0;while(running&&evalExpr(node.cond)){await execute(node.body);if(++count>1000)throw Error('Loop limit reached (1,000).');await new Promise(r=>setTimeout(r,16));}}draw();await new Promise(r=>setTimeout(r,2));}}await execute(ast);if(running)status.textContent+='\\nFinished.'}catch(e){status.textContent='ERROR: '+e.message;running=false}document.getElementById('objects').textContent=scene.length;draw()}
+function stopRun(){running=false}
+document.getElementById('run').onclick=runCode;document.getElementById('stop').onclick=()=>{stopRun();status.textContent+='\\nStopped.'};document.getElementById('reset').onclick=()=>{stopRun();scene=[];vars={};stage='#f7f8fc';draw();document.getElementById('objects').textContent='0';status.textContent='Scene reset.'};
+draw();updateLines();
+</script>
+</body></html>
