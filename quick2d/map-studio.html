@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick2D Map Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11151b;color:#e8edf5;font:14px system-ui,Segoe UI,sans-serif}
+header{height:auto;min-height:58px;display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px 15px;background:#1a222d;border-bottom:1px solid #303b49;flex-wrap:wrap}
+h1{font-size:18px;margin:0}small,.hint{color:#9eacbd}button,input,select,textarea{font:inherit;color:inherit;background:#111820;border:1px solid #344253;border-radius:6px;padding:8px}
+button{cursor:pointer;background:#263444}button:hover{border-color:#65b8ff}button.primary{background:#1767a8;border-color:#328bd0}
+main{height:calc(100vh - 60px);min-height:500px;display:grid;grid-template-columns:235px 1fr 260px}
+.panel{background:#1a222d;padding:12px;overflow:auto;border-right:1px solid #303b49}.right{border-left:1px solid #303b49;border-right:0}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#9eacbd;margin:5px 0 10px}
+section{padding-bottom:15px;margin-bottom:12px;border-bottom:1px solid #303b49}
+label{display:block;color:#9eacbd;font-size:12px;margin:8px 0 4px}
+input,select{width:100%}input[type=color]{height:35px;padding:3px}input[type=checkbox]{width:auto}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tools button.active{background:#1767a8;border-color:#65b8ff}
+.row{display:flex;gap:6px}.row>*{flex:1;min-width:0}
+.workspace{position:relative;overflow:hidden;background:#10151c}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:7px;align-items:center;pointer-events:none;flex-wrap:wrap}
+.topbar span,.topbar button{pointer-events:auto;background:#18222dcc;backdrop-filter:blur(4px)}
+.info{position:absolute;bottom:10px;left:10px;background:#18222dcc;padding:7px 10px;border-radius:6px;color:#aab8c9;font-size:12px;pointer-events:none}
+.objectlist{display:flex;flex-direction:column;gap:5px;max-height:230px;overflow:auto}
+.item{display:flex;align-items:center;gap:7px;text-align:left;font-size:12px;padding:7px}
+.swatch{width:13px;height:13px;border-radius:3px;border:1px solid #ffffff44;flex:none}
+textarea{width:100%;height:180px;font:11px ui-monospace,monospace;resize:vertical}
+.note{font-size:12px;color:#9eacbd;line-height:1.45}
+@media(max-width:900px){main{grid-template-columns:200px 1fr}.right{grid-column:1/-1;max-height:260px;border-top:1px solid #303b49}.workspace{min-height:450px}}
+@media(max-width:600px){main{height:auto;display:flex;flex-direction:column}.panel{max-height:none}.workspace{height:65vh;order:-1}}
+</style></head>
+<body>
+<header><div><h1>Quick2D Map Studio</h1><small>Map editor</small></div>
+<div class="row" style="width:auto"><button id="undo">↶ Undo</button><button id="redo">↷ Redo</button><button id="save">Save project</button><button id="load">Open project</button><button class="primary" id="export">Export map.js</button></div></header>
+<main>
+<aside class="panel">
+<section><h2>Tools</h2><div class="tools">
+<button data-tool="select" class="active">Select / Move</button><button data-tool="pan">Pan view</button>
+<button data-tool="rect">Rectangle</button><button data-tool="circle">Circle</button>
+<button data-tool="line">Line</button><button data-tool="image">Texture / Image</button><button data-tool="text">Text</button><button data-tool="spawn">Spawn marker</button>
+</div><p class="note">Pan: middle mouse or Space + drag. Wheel zooms. Shift-click selects multiple.</p></section>
+<section><h2>Object presets</h2><label>Preset</label><select id="preset">
+<option value="solid">Solid wall / obstacle</option><option value="ground">Ground / floor</option><option value="decor">Decoration</option><option value="trigger">Trigger / area</option><option value="spawn">Player spawn</option><option value="label">Text label</option>
+</select><button id="presetAdd" style="margin-top:8px;width:100%">Add preset near view center</button></section>
+<section><h2>Placement defaults</h2><label>Quick2D object ID</label><input id="newID" value="solid"><label>Layer number</label><input id="newLayer" type="number" value="0" step="1">
+<label>Color</label><input id="newColor" type="color" value="#52616d">
+<div class="row"><div><label>Width</label><input id="newW" type="number" value="120"></div><div><label>Height</label><input id="newH" type="number" value="80"></div></div>
+<label>Texture path (Quick2D image)</label><input id="newTexture" placeholder="textures/stone.png"><label>Text content</label><input id="newText" value="Hello Quick2D">
+<label>Text size</label><input id="newSize" type="number" value="28">
+</section>
+<section><h2>World view</h2><label><input type="checkbox" id="grid" checked> Grid</label><label><input type="checkbox" id="snap" checked> Snap placement to grid</label>
+<label>Grid spacing</label><input id="gridSize" type="number" value="32" min="2" max="500">
+<div class="row" style="margin-top:8px"><button id="zoomIn">Zoom +</button><button id="zoomOut">Zoom −</button><button id="home">Center view</button></div>
+</section>
+</aside>
+<div class="workspace" id="workspace"><canvas id="canvas"></canvas><div class="topbar"><button id="fit">Fit objects</button><button id="selectAll">Select all</button><button id="duplicate">Duplicate</button><button id="deleteTop">Delete</button><span id="zoomLabel" style="padding:8px;border-radius:6px">100%</span></div><div class="info" id="info">Infinite world · 0 objects</div></div>
+<aside class="panel right">
+<section><h2>Selection properties</h2><label>ID</label><input id="editID" placeholder="object ID"><label>Layer number</label><input id="editLayer" type="number" value="0" step="1">
+<label>Color</label><input id="editColor" type="color" value="#ffffff">
+<div class="row"><div><label>World X</label><input id="editX" type="number"></div><div><label>World Y</label><input id="editY" type="number"></div></div>
+<div class="row"><div><label>Width</label><input id="editW" type="number"></div><div><label>Height / size</label><input id="editH" type="number"></div></div>
+<label>Type</label><select id="editType"><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="line">Line</option><option value="text">Text</option><option value="spawn">Spawn marker</option><option value="image">Texture / Image</option></select>
+<label>Texture path</label><input id="editTexture" placeholder="textures/stone.png"><label>Text content</label><input id="editText">
+<label>Text size</label><input id="editSize" type="number">
+<button id="apply" style="width:100%;margin-top:9px">Apply properties</button>
+<p class="note">Set ID to <code>solid</code> for collision objects.</p></section>
+<section><h2>World objects</h2><div class="objectlist" id="list"></div></section>
+<section><h2>Export preview</h2><textarea id="preview" readonly></textarea><p class="note">Exports object calls and assigns each object's .layer.</p></section>
+</aside></main>
+<script>
+const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d');
+let objects=[],selected=new Set(),tool='select',space=false,gesture=null;
+let cam={x:0,y:0,z:1},uid=1,history=[],future=[];
+const colors={solid:'#52616d',ground:'#477b43',decor:'#24532e',trigger:'#b38b45',spawn:'#55ccff',label:'#f2f2f2'};
+function snapshot(){return JSON.stringify({objects,selected:[...selected],cam})}
+function checkpoint(){history.push(snapshot());if(history.length>80)history.shift();future=[]}
+function restore(s){let d=JSON.parse(s);objects=d.objects;selected=new Set(d.selected||[]);cam=d.cam||cam;draw()}
+function undo(){if(!history.length)return;future.push(snapshot());restore(history.pop())}
+function redo(){if(!future.length)return;history.push(snapshot());restore(future.pop())}
+function resize(){let r=$('workspace').getBoundingClientRect();canvas.width=Math.max(1,r.width*devicePixelRatio);canvas.height=Math.max(1,r.height*devicePixelRatio);draw()}
+function screenToWorld(sx,sy){return {x:(sx-canvas.width/2)/devicePixelRatio/cam.z+cam.x,y:(sy-canvas.height/2)/devicePixelRatio/cam.z+cam.y}}
+function worldToScreen(x,y){return {x:(x-cam.x)*cam.z+canvas.width/2/devicePixelRatio,y:(y-cam.y)*cam.z+canvas.height/2/devicePixelRatio}}
+function snap(v){let g=+$('gridSize').value||32;return $('snap').checked?Math.round(v/g)*g:v}
+function snapPoint(p){return {x:snap(p.x),y:snap(p.y)}}
+function snapSize(v){let g=+$('gridSize').value||32;return $('snap').checked?Math.max(g,Math.round(v/g)*g):Math.max(4,v)}
+function eventPoint(e){let r=canvas.getBoundingClientRect();return screenToWorld((e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio)}
+function bounds(o){if(o.type==='circle'||o.type==='spawn')return {x:o.x-o.w/2,y:o.y-o.w/2,w:o.w,h:o.w};if(o.type==='text')return {x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h};return {x:o.x-o.w/2,y:o.y-o.h/2,w:o.w,h:o.h}}
+function draw(){
+ let dpr=devicePixelRatio;ctx.setTransform(dpr,0,0,dpr,0,0);let W=canvas.width/dpr,H=canvas.height/dpr;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#10151c';ctx.fillRect(0,0,W,H);
+ let left=cam.x-W/2/cam.z,top=cam.y-H/2/cam.z,right=cam.x+W/2/cam.z,bottom=cam.y+H/2/cam.z;
+ if($('grid').checked){let g=+$('gridSize').value||32;ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;ctx.beginPath();for(let x=Math.floor(left/g)*g;x<right;x+=g){let p=worldToScreen(x,0);ctx.moveTo(p.x,0);ctx.lineTo(p.x,H)}for(let y=Math.floor(top/g)*g;y<bottom;y+=g){let p=worldToScreen(0,y);ctx.moveTo(0,p.y);ctx.lineTo(W,p.y)}ctx.stroke()}
+ let origin=worldToScreen(0,0);ctx.strokeStyle='#65b8ff55';ctx.beginPath();ctx.moveTo(origin.x,0);ctx.lineTo(origin.x,H);ctx.moveTo(0,origin.y);ctx.lineTo(W,origin.y);ctx.stroke();
+ for(let i=0;i<objects.length;i++){let o=objects[i],p=worldToScreen(o.x,o.y);ctx.save();ctx.translate(p.x,p.y);ctx.scale(cam.z,cam.z);ctx.fillStyle=o.color;ctx.strokeStyle=selected.has(i)?'#ffffff':'#00000055';ctx.lineWidth=selected.has(i)?2/cam.z:1/cam.z;
+ if(o.type==='circle'){ctx.beginPath();ctx.arc(0,0,o.w/2,0,Math.PI*2);ctx.fill();ctx.stroke()}
+ else if(o.type==='line'){ctx.strokeStyle=o.color;ctx.lineWidth=o.h||4;ctx.beginPath();ctx.moveTo(-o.w/2,-o.h2/2);ctx.lineTo(o.w/2,o.h2/2);ctx.stroke()}
+ else if(o.type==='spawn'){ctx.beginPath();ctx.arc(0,0,o.w/2,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.strokeStyle='#10151c';ctx.beginPath();ctx.moveTo(-o.w*.25,0);ctx.lineTo(o.w*.25,0);ctx.moveTo(0,-o.w*.25);ctx.lineTo(0,o.w*.25);ctx.stroke()}
+ else if(o.type==='image'){ctx.fillStyle='#283747';ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h);ctx.strokeStyle='#65b8ff';ctx.strokeRect(-o.w/2,-o.h/2,o.w,o.h);ctx.fillStyle='#dce8f4';ctx.font='12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('IMAGE',0,-8);ctx.fillText((o.texture||'texture path').slice(-26),0,10)}
+ else if(o.type==='text'){ctx.font=`${o.size||28}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.text||'Text',0,0);let m=ctx.measureText(o.text||'Text');ctx.strokeRect(-m.width/2,-(o.size||28)/2,m.width,o.size||28)}
+ else{ctx.fillRect(-o.w/2,-o.h/2,o.w,o.h);ctx.strokeRect(-o.w/2,-o.h/2,o.w,o.h)}
+ ctx.restore()}
+ $('zoomLabel').textContent=Math.round(cam.z*100)+'%';$('info').textContent=`Infinite world · ${objects.length} objects · view center ${Math.round(cam.x)}, ${Math.round(cam.y)}`;$('preview').value=exportCode();renderList()
+}
+function hit(p){for(let i=objects.length-1;i>=0;i--){let o=objects[i];if(o.type==='circle'||o.type==='spawn'){if(Math.hypot(p.x-o.x,p.y-o.y)<o.w/2)return i}else if(o.type==='line'){let x1=o.x-o.w/2,y1=o.y-o.h2/2,x2=o.x+o.w/2,y2=o.y+o.h2/2;let dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((p.x-x1)*dx+(p.y-y1)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(p.x-(x1+t*dx),p.y-(y1+t*dy))<Math.max(8,o.h))return i}else if(o.type==='text'||o.type==='image'){if(Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.y-o.y)<o.h/2)return i}else if(Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.y-o.y)<o.h/2)return i}return -1}
+function create(type,p){let o={uid:uid++,type,x:snap(p.x),y:snap(p.y),w:Math.max(4,+$('newW').value||80),h:Math.max(4,+$('newH').value||60),color:$('newColor').value,id:$('newID').value||'',layer:Math.floor(+$('newLayer').value||0),text:$('newText').value,texture:$('newTexture').value||'',size:+$('newSize').value||28};if(type==='circle'||type==='spawn')o.h=o.w;if(type==='line'){o.h=4;o.h2=0;o.x2=o.x+o.w/2;o.y2=o.y+o.h2}objects.push(o);selected=new Set([objects.length-1]);sync();draw();return objects.length-1}
+function sync(){let i=[...selected][0],o=objects[i];if(!o)return;for(let [id,v] of [['editID',o.id],['editLayer',o.layer??0],['editColor',o.color],['editX',o.x],['editY',o.y],['editW',o.w],['editH',o.h],['editType',o.type],['editTexture',o.texture||''],['editText',o.text],['editSize',o.size]])$(id).value=v}
+function apply(){let i=[...selected][0],o=objects[i];if(!o)return;checkpoint();o.id=$('editID').value;o.layer=Math.floor(+$('editLayer').value||0);o.color=$('editColor').value;o.x=+$('editX').value||0;o.y=+$('editY').value||0;o.w=Math.max(2,+$('editW').value||2);o.h=Math.max(2,+$('editH').value||2);o.type=$('editType').value;o.text=$('editText').value;o.texture=$('editTexture').value.trim();if(o.type==='line'){o.x2=o.x+o.w/2;o.y2=o.y+o.h2;}o.size=+$('editSize').value||28;draw()}
+function renderList(){$('list').innerHTML='';objects.forEach((o,i)=>{let b=document.createElement('button');b.className='item';b.innerHTML=`<i class="swatch" style="background:${o.color}"></i><span>${i+1} · ${o.type} · ${o.id||'no ID'} · L${o.layer??0}</span>`;b.onclick=()=>{selected=new Set([i]);sync();draw();};$('list').appendChild(b)})}
+function exportCode(){return `// Quick2D Map Studio export
+// Object-based map with per-object layer assignments.
+
+`+objects.map((o,i)=>{let x=Math.round(o.x),y=Math.round(o.y),c=JSON.stringify(o.color),id=JSON.stringify(o.id),v=`mapObject${i}`;let call;if(o.type==='line')call=`line(${Math.round(o.x-o.w/2)}, ${Math.round(o.y-o.h2/2)}, ${Math.round(o.x+o.w/2)}, ${Math.round(o.y+o.h2/2)}, ${c}, ${Math.round(o.h||4)}, ${id})`;else if(o.type==='circle')call=`circle(${x}, ${y}, ${Math.round(o.w/2)}, ${c}, ${id})`;else if(o.type==='spawn')call=`circle(${x}, ${y}, ${Math.round(o.w/2)}, "#55ccff", "spawn")`;else if(o.type==='image')call=`image(${JSON.stringify(o.texture||'')}, ${x}, ${y}, ${Math.round(o.w)}, ${Math.round(o.h)}, ${id})`;else if(o.type==='text')call=`text(${JSON.stringify(o.text)}, ${x}, ${y}, ${Math.round(o.size)}, ${c})`;else call=`rect(${x}, ${y}, ${Math.round(o.w)}, ${Math.round(o.h)}, ${c}, ${id})`;return `let ${v} = ${call};
+${v}.layer = ${Math.floor(o.layer??0)};`}).join('\n')+'\n'}function addPreset(){let p={x:cam.x,y:cam.y},v=$('preset').value;checkpoint();if(v==='solid'){ $('newID').value='solid';$('newColor').value=colors.solid;$('newW').value=128;$('newH').value=64;create('rect',p)}else if(v==='ground'){$('newID').value='ground';$('newColor').value=colors.ground;$('newW').value=300;$('newH').value=200;create('rect',p)}else if(v==='decor'){$('newID').value='decor';$('newColor').value=colors.decor;create('circle',p)}else if(v==='trigger'){$('newID').value='trigger';$('newColor').value=colors.trigger;$('newW').value=120;$('newH').value=120;create('rect',p)}else if(v==='spawn'){$('newID').value='spawn';$('newColor').value=colors.spawn;create('spawn',p)}else if(v==='image'){$('newID').value='texture';$('newTexture').value='textures/stone.png';create('image',p)}else{$('newID').value='label';$('newText').value='New label';create('text',p)}}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);let p=eventPoint(e);if(tool==='pan'||e.button===1||space){gesture={mode:'pan',sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y};return}if(tool==='rect'||tool==='circle'||tool==='line'||tool==='image'||tool==='text'||tool==='spawn'){checkpoint();let i=create(tool,p);gesture={mode:'place',i,start:p};return}let i=hit(p);if(e.shiftKey&&i>=0){if(selected.has(i))selected.delete(i);else selected.add(i)}else selected=new Set(i>=0?[i]:[]);if(i>=0){sync();checkpoint();gesture={mode:'move',start:p,indices:[...selected],original:[...selected].map(n=>({x:objects[n].x,y:objects[n].y}))}}draw()});
+canvas.addEventListener('pointermove',e=>{if(!gesture)return;let p=eventPoint(e);if(gesture.mode==='pan'){let r=canvas.getBoundingClientRect();cam.x=gesture.cx-(e.clientX-gesture.sx)/cam.z;cam.y=gesture.cy-(e.clientY-gesture.sy)/cam.z;draw()}else if(gesture.mode==='move'){let dx=p.x-gesture.start.x,dy=p.y-gesture.start.y;gesture.indices.forEach((n,j)=>{objects[n].x=snap(gesture.original[j].x+dx);objects[n].y=snap(gesture.original[j].y+dy)});sync();draw()}else if(gesture.mode==='place'){let o=objects[gesture.i];if(tool==='rect'||tool==='image'){let a=gesture.start,b=p;if($('snap').checked){let g=+$('gridSize').value||32;b={x:snap(b.x),y:snap(b.y)};a={x:snap(a.x),y:snap(a.y)}}o.w=snapSize(Math.abs(b.x-a.x));o.h=snapSize(Math.abs(b.y-a.y));o.x=snap((b.x+a.x)/2);o.y=snap((b.y+a.y)/2)}
+else if(tool==='line'){let a=gesture.start,b=p;if($('snap').checked){b={x:snap(b.x),y:snap(b.y)};a={x:snap(a.x),y:snap(a.y)}}o.x=(a.x+b.x)/2;o.y=(a.y+b.y)/2;o.w=b.x-a.x;o.h2=b.y-a.y;o.h=4}
+else if(tool==='circle'||tool==='spawn'){o.w=Math.max(4,Math.hypot(p.x-gesture.start.x,p.y-gesture.start.y)*2);o.h=o.w;o.x=gesture.start.x;o.y=gesture.start.y}}draw()});
+canvas.addEventListener('pointerup',()=>gesture=null);canvas.addEventListener('wheel',e=>{e.preventDefault();let before=eventPoint(e),factor=e.deltaY<0?1.12:.89;cam.z=Math.max(.08,Math.min(5,cam.z*factor));let r=canvas.getBoundingClientRect(),after=screenToWorld((e.clientX-r.left)*devicePixelRatio,(e.clientY-r.top)*devicePixelRatio);cam.x+=before.x-after.x;cam.y+=before.y-after.y;draw()},{passive:false});
+window.addEventListener('keydown',e=>{if(e.code==='Space'){space=true;e.preventDefault()}if(e.key==='Delete'||e.key==='Backspace'){if(selected.size){checkpoint();objects=objects.filter((o,i)=>!selected.has(i));selected.clear();draw()}}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){e.preventDefault();duplicate()}});window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
+function duplicate(){if(!selected.size)return;checkpoint();let ns=[];selected.forEach(i=>{let o={...objects[i],uid:uid++,x:objects[i].x+32,y:objects[i].y+32};objects.push(o);ns.push(objects.length-1)});selected=new Set(ns);sync();draw()}
+function fit(){if(!objects.length){cam={x:0,y:0,z:1};draw();return}let xs=objects.map(o=>o.x),ys=objects.map(o=>o.y),minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);let r=$('workspace').getBoundingClientRect();cam.x=(minx+maxx)/2;cam.y=(miny+maxy)/2;cam.z=Math.max(.08,Math.min(2,Math.min((r.width-80)/(maxx-minx+200),(r.height-80)/(maxy-miny+200))));draw()}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
+$('apply').onclick=apply;$('presetAdd').onclick=addPreset;$('undo').onclick=undo;$('redo').onclick=redo;$('duplicate').onclick=duplicate;$('deleteTop').onclick=()=>{if(selected.size){checkpoint();objects=objects.filter((o,i)=>!selected.has(i));selected.clear();draw()}};
+$('selectAll').onclick=()=>{selected=new Set(objects.map((o,i)=>i));draw()};$('fit').onclick=fit;$('home').onclick=()=>{cam={x:0,y:0,z:1};draw()};$('zoomIn').onclick=()=>{cam.z=Math.min(5,cam.z*1.2);draw()};$('zoomOut').onclick=()=>{cam.z=Math.max(.08,cam.z/1.2);draw()};
+$('export').onclick=()=>{let b=new Blob([exportCode()],{type:'text/javascript'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='map.js';a.click();URL.revokeObjectURL(u)};
+$('save').onclick=()=>{let b=new Blob([JSON.stringify({objects,cam},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='quick2d-map.json';a.click();URL.revokeObjectURL(u)};
+$('load').onclick=()=>{let inp=document.createElement('input');inp.type='file';inp.accept='.json';inp.onchange=()=>{let f=inp.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{checkpoint();let d=JSON.parse(r.result);objects=d.objects||[];cam=d.cam||{x:0,y:0,z:1};selected.clear();uid=Math.max(1,...objects.map(o=>o.uid||0))+1;draw()}catch(e){alert('Invalid project file')}};r.readAsText(f)};inp.click()};
+new ResizeObserver(resize).observe($('workspace'));resize();
+</script></body></html>
